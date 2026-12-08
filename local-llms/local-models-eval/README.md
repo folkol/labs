@@ -1,31 +1,32 @@
 # Local model eval
 
-Speed and quality of local models against a qwen3.8-27b baseline. `uv run e2e.py` writes one `REPORT.md`.
+Speed and quality of local models against a qwen3.8-27b baseline.
 
 ## Findings
 
-2026-11-22, qwen3.8-27b, Ornith-1.5-35B-A3B, and Inkling-2-Mini. The full table is in [REPORT.md](REPORT.md).
+Latest Windows run: **2026-12-08**, six models served by llama-server on an RTX 5090. Paired values are **low / high** profile results; qwen3.8 uses `xhigh` for the high profile. Single values apply to both profiles. [REPORT.md](REPORT.md) is the older 2026-11-22 run.
 
-| | qwen3.8-27b | ornith-1.5-35b-a3b | inkling-2-mini |
-|---|---|---|---|
-| TTFT | 1446 ms | 156 ms | 235 ms |
-| tok/s | 66.3 | 201.6 (3.0× faster) | 34.3 (1.9× slower) |
-| turn, thinking off | 0.3 s | 0.2 s | 2.2 s |
-| turn, medium | 1.0 s | 0.3 s | 2.1 s |
-| json, constraints, math, coding, reasoning, fix_it, triage | 100 | 100 | 100 |
-| summarize | 67* | 83* | 83* |
-| rewrite_tone | 100* | 100* | 100* |
-| ifeval | 85† | 80† | 70† |
-| gsm8k | 95† | 90† | 85† |
-| humaneval | 100† | 100† | 95† |
+| Metric | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini | qwen4-35b-a3b |
+|---|---|---|---|---|---|---|
+| TTFT (ms) | 161 / 153 | 79 / 88 | 177 / 120 | 92 / 77 | 132 / 127 | 166 / 152 |
+| Decode (tok/s) | 79.0 / 80.1 | 291.6 / 299.6 | 201.8 / 203.7 | 259.9 / 260.4 | 144.3 / 144.2 | 186.4 / 186.5 |
+| Turn, thinking off (s) | 0.3 | 0.1 | 0.2 / 0.1 | 0.1 | 0.5 | 0.2 |
+| Turn, thinking on (s) | 0.7 / 1.3 | 0.2 | 0.8 | 0.2 | 0.5 / 0.8 | 0.3 |
+| json_extract, math_word, reasoning, fix_it | 100 | 100 | 100 | 100 | 100 | 100 |
+| constraints | 100 | 100 | 0 | 100 | 100 | 100 |
+| coding | 100 | 100 | 0 / 50 | 100 | 100 | 100 |
+| summarize | 67* / 83* | 67* | 83* / 100* | 67* | 67* / 83* | 83* |
+| rewrite_tone | 67* | 100* | 67* | 100* | 100* | 100* |
+| triage | 100* | 100* | 100* | 100* | 100* | 100* |
+| ifeval | 85† | 85† | 90† | 90† | 85† | 80† |
+| gsm8k | 95† | 85† | 90† | 95† | 90† | 95† |
+| humaneval | 100† | 100† | 100† | 100† | 95† | 90† |
 
-TTFT is milliseconds to the first token. tok/s is decode speed on a fixed 512-token generation. Both are measured with thinking off. The two turn rows are seconds to finish a short edit, thinking off and again at medium effort. A lower turn time is faster.
+TTFT and decode are measured with thinking off; differences between profiles in those rows are not effects of reasoning effort. A star marks a qwen3.8 rubric score. External benchmarks (†) used the same 20 thinking-off samples per benchmark for both profiles; one sample is worth five points. IFEval uses the strict prompt score.
 
-An unmarked 100 means every exact check passed. A star means qwen3.8 judged the answer on three 0/1/2 criteria: 100 is 6/6, 83 is 5/6, and 67 is 4/6. A dagger is percent correct on 20 samples with thinking off. IFEval uses the strict prompt score.
-
-This run served every candidate with llama-server. Ornith matched qwen on the exact-check tasks and on the rewrite (6/6), and scored higher on the summary (5/6 vs 4/6). It decodes at 3.0× qwen's rate, answers in 156 ms, and finishes the short edit in 0.2–0.3 s. On the 20-sample tasks it is close: 80, 90, and 100 against qwen's 85, 95, and 100.
-
-Inkling matched the exact-check tasks and the rewrite, and tied Ornith on the summary. It trails the 20-sample tasks at 70, 85, and 95. Its first token is 235 ms, in the same range as Ornith, and it decodes at 34 tok/s, so the short edit takes about 2 s.
+- **Ornith decoded fastest** at 292–300 tok/s (about 3.7× the baseline). It passed every exact-check task, but scored 85 on GSM8K versus the baseline's 95.
+- **Tiel-Coder matched or beat the baseline on all three external benchmarks** (90/95/100 vs 85/95/100), decoded at about 260 tok/s, and tied Ornith's 0.2 s thinking-on edit time in both profiles.
+- **Gemma led high-profile summarization** (100), but scored 0 on constraints and 0/50 on coding. **Qwen4** passed every exact check and tied the baseline on GSM8K, but scored 90 on HumanEval. **Inkling** passed every exact check and decoded at about 144 tok/s; its thinking-off edit still took 0.5 s versus the baseline's 0.3 s.
 
 Inkling 2 Mini is a 26B looped mixture-of-experts model (about 3B active per token) from Thinking Machines Lab, released 2026-11-20. The weights are `thinkingmachines/Inkling-2-Mini`. This eval runs ggml-org's `Inkling-2-Mini-IQ4_NL.gguf`: Pedro Cuenca's conversion, with the NVFP4 experts in layers 0–19 at 4-bit and the other matrices at Q8_0.
 
@@ -46,15 +47,15 @@ The same three models on the same PC booted into Ubuntu 25.10, 2026-11-22. All c
 | gsm8k | 95† | 90† | 90† |
 | humaneval | 100† | 100† | 100† |
 
-Linux decodes faster for every model: qwen 80 vs 66 tok/s, Ornith 289 vs 202, Inkling 95 vs 34. Inkling gains the most, from 1.9× slower than qwen on Windows to 1.2× faster on Linux. First-token times are also lower, and the short edit is faster across the board.
+Compared with the November Windows run, Linux decodes faster for all three models shown here: qwen 80 vs 66 tok/s, Ornith 289 vs 202, Inkling 95 vs 34. Inkling gains the most, from 1.9× slower than qwen on Windows to 1.2× faster on Linux. First-token times are also lower, and the short edit is faster across the board.
 
 The quality scores are not comparable one-to-one. The 20-sample tasks run once per sample, and the judged tasks were scored by a separate judge instance, so qwen's own summary moved from 67 to 83 and its rewrite from 100 to 67. The exact-check tasks are identical on both systems. Read the judged and 20-sample rows as noise of a point or two per sample, not as an OS effect.
 
 ## Machine
 
-Both reports dated 2026-11-22 were measured on this PC, dual-booted:
+The Windows and Linux runs were measured on this dual-boot PC:
 
-- Windows 11 26H2 (build 10.0.26300) for `REPORT.md`
+- Windows 11 26H2 (build 10.0.26300) for the Windows runs
 - Ubuntu 25.10, kernel 6.17, NVIDIA driver 595.71 for `REPORT-linux.md`
 - Intel Core Ultra 9 285K, 24 cores
 - 32 GB Corsair DDR5-4800 (2×16 GB)
@@ -70,11 +71,11 @@ qwen3.8-27b is the baseline column. "vs baseline" is a speed ratio against it. L
 
 - **TTFT** is milliseconds to the first token, thinking off.
 - **tok/s** is decode speed on a fixed 512-token generation, thinking off. Thinking does not change this rate.
-- **Turn no-think** and **turn medium** are seconds to finish a short code edit, from send until the model stops. Medium is thinking on. A `*` on a turn time means at least one of the 3 runs hit the 8192-token cap and was left out of the mean.
+- **Turn no-think** and **turn think** (called **turn medium** in older reports) are seconds to finish a short code edit, from send until the model stops. A `*` on a turn time means at least one of the 3 runs hit the 8192-token cap and was left out of the mean.
 
 **Quality**
 
-Scores are 0–100. Local tasks are the best of 3 runs, with thinking on at medium effort. A row is missing when that run did not score it.
+Scores are 0–100. Local tasks are the best of 3 runs with thinking on at the run's configured effort. A row is missing when that run did not score it.
 
 | Mark | Where | Meaning |
 |---|---|---|
