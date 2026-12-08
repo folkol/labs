@@ -32,31 +32,33 @@ Inkling 2 Mini is a 26B looped mixture-of-experts model (about 3B active per tok
 
 ### Linux, same PC
 
-The same three models on the same PC booted into Ubuntu 25.10, 2026-11-22. All candidates ran on llama-server with the same GGUF files, and the judge ran on llama-server too. The full table, with gemma-4-26b-a4b and tiel-coder-35b-a3b, is in [REPORT-linux.md](REPORT-linux.md).
+Latest Linux run: **2026-12-08**, on Ubuntu 25.10 with the same six GGUFs as Windows and llama-server for both candidates and judge. The table uses the same **low / high** convention as above. See the [low report](REPORT-linux-low.md), [high report](REPORT-linux-high.md), and [older 2026-11-22 report](REPORT-linux.md).
 
-| | qwen3.8-27b | ornith-1.5-35b-a3b | inkling-2-mini |
-|---|---|---|---|
-| TTFT | 102 ms | 62 ms | 93 ms |
-| tok/s | 79.8 | 288.6 (3.6× faster) | 95.1 (1.2× faster) |
-| turn, thinking off | 0.2 s | 0.1 s | 0.6 s |
-| turn, medium | 0.8 s | 0.2 s | 1.1 s |
-| json, constraints, math, coding, reasoning, fix_it, triage | 100 | 100 | 100 |
-| summarize | 83* | 67* | 83* |
-| rewrite_tone | 67* | 100* | 100* |
-| ifeval | 90† | 80† | 70† |
-| gsm8k | 95† | 90† | 90† |
-| humaneval | 100† | 100† | 100† |
+| Metric | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini | qwen4-35b-a3b |
+|---|---|---|---|---|---|---|
+| TTFT (ms) | 99 | 47 | 116 / 64 | 49 / 50 | 68 | 81 / 85 |
+| Decode (tok/s) | 81.7 / 81.2 | 303.7 / 318.4 | 207.3 / 210.7 | 276.1 / 275.8 | 150.3 / 150.4 | 194.6 / 196.8 |
+| Turn, thinking off (s) | 0.2 | 0.1 | 0.1 | 0.1 | 0.4 / 0.5 | 0.1 |
+| Turn, thinking on (s) | 0.6 / 1.1 | 0.2 | 0.7 / 0.6 | 0.2 | 0.4 / 0.6 | 0.2 |
+| json_extract, math_word, reasoning, fix_it | 100 | 100 | 100 | 100 | 100 | 100 |
+| constraints | 100 | 100 | 0 | 100 | 100 | 100 / 88 |
+| coding | 100 | 100 | 100 / 0 | 100 | 100 | 100 |
+| summarize | 67* / 83* | 83* / 67* | 83* | 67* / 83* | 83* | 83* |
+| rewrite_tone | 67* / 50* | 100* | 67* | 100* | 100* | 100* |
+| triage | 100* | 100* | 100* | 100* | 100* | 100* |
+| ifeval | 85† | 80† | 90† | 95† | 90† | 75† |
+| gsm8k | 95† | 85† | 90† | 95† | 90† | 95† |
+| humaneval | 100† | 100† | 100† | 100† | 95† | 90† |
 
-Compared with the November Windows run, Linux decodes faster for all three models shown here: qwen 80 vs 66 tok/s, Ornith 289 vs 202, Inkling 95 vs 34. Inkling gains the most, from 1.9× slower than qwen on Windows to 1.2× faster on Linux. First-token times are also lower, and the short edit is faster across the board.
-
-The quality scores are not comparable one-to-one. The 20-sample tasks run once per sample, and the judged tasks were scored by a separate judge instance, so qwen's own summary moved from 67 to 83 and its rewrite from 100 to 67. The exact-check tasks are identical on both systems. Read the judged and 20-sample rows as noise of a point or two per sample, not as an OS effect.
+- **Ornith decoded fastest** at 304–318 tok/s (3.7–3.9× the Linux baseline) and passed every exact check in both profiles. **Tiel-Coder** decoded at about 276 tok/s, passed every exact check, and beat the baseline on IFEval (95 vs 85) while matching it on GSM8K and HumanEval.
+- **Every model started generating sooner and decoded faster** in both Linux profiles than in the corresponding December Windows profiles. For example, Ornith's TTFT was 47 ms on Linux versus 79–88 ms on Windows. The external benchmarks used only 20 samples each and the rubric judge used a different backend, so quality differences are not evidence of an OS effect.
 
 ## Machine
 
 The Windows and Linux runs were measured on this dual-boot PC:
 
 - Windows 11 26H2 (build 10.0.26300) for the Windows runs
-- Ubuntu 25.10, kernel 6.17, NVIDIA driver 595.71 for `REPORT-linux.md`
+- Ubuntu 25.10, kernel 6.17, NVIDIA driver 595.71 for the Linux runs
 - Intel Core Ultra 9 285K, 24 cores
 - 32 GB Corsair DDR5-4800 (2×16 GB)
 - NVIDIA GeForce RTX 5090, 32 GB VRAM
