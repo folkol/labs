@@ -1,76 +1,50 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["huggingface_hub", "requests", "pyyaml"]
+# dependencies = ["requests", "pyyaml"]
 # ///
-"""Linux variant of e2e.py. Same models, same phases, separate results.
+"""Run the Windows low/high eval on Linux using the existing GGUFs.
 
     uv run e2e-linux.py
 
-Reads config.yaml but works on a copy (config-linux.yaml, regenerated every
-run), so config.yaml keeps the Windows paths. Writes results-linux.json and
-REPORT-linux.md; results.json and REPORT.md are untouched. Everything except
-fetching the Linux llama.cpp build is reused from e2e.py.
+Regenerates config-linux.yaml from config.yaml and writes separate Linux
+results and reports for each profile. Never downloads model weights.
 """
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 import tarfile
 import time
 import urllib.request
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
-import yaml
+try:
+    import yaml
+except ImportError:
+    raise SystemExit("missing 'yaml' — run with: uv run e2e-linux.py") from None
 
 import e2e
 
 HERE = e2e.HERE
 SRC_CFG = HERE / "config.yaml"
 CFG = HERE / "config-linux.yaml"
-RESULTS = HERE / "results-linux.json"
-REPORT = HERE / "REPORT-linux.md"
-BIN = HERE / ".bin" / "linux"
+# Match the Windows run's llama.cpp build (older builds cannot load Qwen4).
+LLAMA_TAG = "b13056"
+BIN = HERE / ".bin" / "linux" / LLAMA_TAG
 log = e2e.log
 
 
 def step_llama():
-    exe = next(BIN.rglob("llama-server"), None) if BIN.exists() else None
-    if exe and exe.is_file() and not exe.name.endswith(".exe"):
+    exe = next((p for p in BIN.rglob("llama-server") if p.is_file()), None)
+    if exe:
         log(f"llama.cpp present: {exe}")
         return exe
-    found = shutil.which("llama-server")
-    if found and not found.endswith(".exe"):
-        log(f"llama-server on PATH: {found}")
-        return Path(found)
-    log("fetching latest llama.cpp (Ubuntu CUDA build)")
-    req = urllib.request.Request(
-        "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15",
-        headers={"User-Agent": "eval-e2e"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        releases = json.load(r)
-    for rel in releases:
-        builds = [a for a in rel["assets"]
-                  if "bin-ubuntu-cuda" in a["name"] and a["name"].endswith("-x64.tar.gz")]
-        if not builds:
-            continue
-
-        def key(a):
-            v = re.search(r"cuda-(\d+)\.(\d+)", a["name"])
-            return (0 if a["name"].startswith("cudart-") else 1,
-                    (int(v.group(1)), int(v.group(2))) if v else (0, 0))
-
-        builds.sort(key=key)
-        asset = builds[-1]
-        break
-    else:
-        raise SystemExit("no Ubuntu CUDA build found in recent llama.cpp releases")
-    log(f"  {rel['tag_name']} -> {asset['name']}")
+    asset = f"llama-{LLAMA_TAG}-bin-ubuntu-cuda-13.5-x64.tar.gz"
+    url = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}/{asset}"
+    log(f"fetching {asset}")
     BIN.mkdir(parents=True, exist_ok=True)
     archive = BIN / "llama.tar.gz"
-    with urllib.request.urlopen(asset["browser_download_url"], timeout=60) as r, open(archive, "wb") as f:
+    with urllib.request.urlopen(url, timeout=60) as r, open(archive, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
         while chunk := r.read(1 << 20):
@@ -109,97 +83,76 @@ def step_cuda_libs():
 
 
 def mount_windows_disks():
-    """Mount unmounted NTFS partitions read-only (no root needed via udisks)."""
-    out = subprocess.run(["lsblk", "-J", "-o", "NAME,FSTYPE,MOUNTPOINT"],
-                         capture_output=True, text=True).stdout
-    def walk(nodes):
-        for n in nodes:
-            yield n
-            yield from walk(n.get("children") or [])
-    for n in walk(json.loads(out or "{}").get("blockdevices", [])):
-        if n.get("fstype") == "ntfs" and not n.get("mountpoint"):
-            subprocess.run(["udisksctl", "mount", "-b", f"/dev/{n['name']}", "-o", "ro"],
-                           capture_output=True)
+    """Mount unmounted NTFS partitions read-only and return their mount paths."""
+    def disks():
+        out = subprocess.check_output(
+            ["lsblk", "-J", "-l", "-o", "NAME,FSTYPE,MOUNTPOINT"], text=True)
+        return [d for d in json.loads(out)["blockdevices"] if d["fstype"] == "ntfs"]
+
+    for disk in disks():
+        if not disk["mountpoint"]:
+            subprocess.run(["udisksctl", "mount", "-b", f"/dev/{disk['name']}",
+                            "-o", "ro", "--no-user-interaction"], check=False)
+    return [Path(d["mountpoint"]) for d in disks() if d["mountpoint"]]
 
 
-def windows_weight(m):
-    """A GGUF already on a Windows disk: its Ollama store or HF hub cache. Read-only use."""
-    user = Path("/media") / os.environ.get("USER", "")
-    for disk in user.glob("*"):
-        names = {m["name"], m.get("ollama_name") or m["name"]}
-        for mf in (disk / ".ollama/models/manifests").rglob("*") if (disk / ".ollama/models/manifests").is_dir() else []:
-            if mf.is_file() and any(f"/{n}/" in mf.as_posix() for n in names):
-                for layer in json.loads(mf.read_text()).get("layers", []):
-                    if layer.get("mediaType", "").endswith("image.model"):
-                        blob = disk / ".ollama/models/blobs" / layer["digest"].replace(":", "-")
-                        if blob.is_file():
-                            return blob, f"Windows Ollama store ({disk.name})"
-        rel = m.get("gguf") or ""
-        if rel and not re.match(r"^[A-Za-z]:|/", rel):  # project-relative, e.g. models/x/y.gguf
-            for proj in disk.glob("Users/*/code/labs/local-llms/local-models-eval"):
-                if (proj / rel).is_file():
-                    return proj / rel, f"Windows checkout ({disk.name})"
-        if m.get("repo"):
-            for hub in disk.glob("Users/*/.cache/huggingface/hub"):
-                snaps = hub / ("models--" + m["repo"].replace("/", "--")) / "snapshots"
-                hits = [p for p in snaps.glob("*/" + (m.get("include") or "*.gguf"))
-                        if p.is_file() and "mmproj" not in p.name] if snaps.is_dir() else []
-                if hits:
-                    return max(hits, key=lambda p: p.stat().st_size), f"Windows HF cache ({disk.name})"
-    return None, ""
-
-
-_resolve_gguf = e2e.resolve_gguf
-
-
-def resolve_gguf(m, cfg):
-    found = windows_weight(m)
-    return found if found[0] else _resolve_gguf(m, cfg)
+def resolve_models(cfg, disks):
+    """Use the exact weights named by Windows config, not alternative quants."""
+    for model in cfg["models"]:
+        gguf = model.get("gguf") or ""
+        win = PureWindowsPath(gguf)
+        candidates = []
+        if win.drive and win.root:
+            candidates = [disk.joinpath(*win.parts[1:]) for disk in disks]
+        elif gguf:
+            if not Path(gguf).is_absolute():
+                candidates = [proj.joinpath(*win.parts) for disk in disks
+                              for proj in disk.glob("Users/*/code/labs/local-llms/local-models-eval")]
+            candidates.append(HERE / gguf)
+        path = next((p for p in candidates if p.is_file()), None)
+        if path is None:
+            raise SystemExit(f"{model['name']}: cannot find {gguf or 'a configured GGUF'}. "
+                             "Mount the Windows drives and check config.yaml; no weights were downloaded.")
+        model["gguf"] = str(path.resolve())
+        model.pop("base_url", None)
+        model.pop("id", None)
+        log(f"{model['name']}: {path} ({path.stat().st_size/1e9:.1f} GB)")
 
 
 def main():
     t0 = time.time()
     if sys.platform != "linux":
         raise SystemExit("This is the Linux variant; on Windows use: uv run e2e.py")
-    # e2e's steps read and rewrite e2e.CFG; point them at the Linux copy.
     cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
-    CFG.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
-    e2e.CFG = CFG
-
-    e2e.step_deps()
-    mount_windows_disks()
-    e2e.resolve_gguf = resolve_gguf
-    e2e.step_models(cfg)
+    resolve_models(cfg, mount_windows_disks())
     exe = step_llama()
     step_cuda_libs()
-    # Judge: the Ollama qwen3.8 if this machine has it, else llama-server on the
-    # same qwen GGUF the baseline uses.
-    tags = [t.get("name", "") for t in e2e.ollama_tags(cfg)]
-    ollama = any(n == "qwen3.8" or n.startswith("qwen3.8:") for n in tags)
-    if ollama:
-        e2e.step_ollama(cfg)
-    else:
+
+    judge_model = cfg["judge"]["model"]
+    tags = {t.get("name") for t in e2e.ollama_tags(cfg)}
+    ollama = judge_model in tags
+    if not ollama:
         qwen = next(m for m in cfg["models"] if m["name"] == "qwen3.8-27b")
         cfg.pop("ollama", None)
-        cfg["judge"] = {"base_url": "http://127.0.0.1:8099/v1", "gguf": qwen["gguf"],
-                        "model": "qwen3.8-27b"}
-        for m in cfg["models"]:
-            m.pop("base_url", None)
-        CFG.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
-        log("judge: llama-server on the qwen GGUF (no qwen3.8 in local Ollama)")
+        cfg["judge"] = {"base_url": "http://127.0.0.1:8099/v1", "gguf": qwen["gguf"]}
+        log(f"judge: llama-server on the qwen GGUF (no {judge_model} in local Ollama)")
+    CFG.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+
+    common = ["--config", str(CFG), "--llama", str(exe)]
+    profiles = {effort: HERE / f"results-linux-{effort}.json" for effort in ("low", "high")}
 
     def py(*args):
-        cmd = [sys.executable, "run_eval.py", "--config", str(CFG), "--llama", str(exe),
-               "--out", str(RESULTS), *args]
-        subprocess.run(cmd, cwd=HERE, check=True)
+        subprocess.run([sys.executable, "run_eval.py", *common, *args], cwd=HERE, check=True)
 
-    log("phase 1: speed + deterministic tasks (all candidates)")
-    py("--no-judge")
+    for effort, results in profiles.items():
+        log(f"phase 1 [{effort}]: speed + local tasks (all candidates)")
+        py("--no-judge", "--effort-profile", effort, "--out", str(results))
 
     proc = None if ollama else e2e.step_judge(cfg, exe)
     try:
-        log("phase 2: judging rubric tasks (judge in VRAM alone)")
-        py("--judge-only")
+        for effort, results in profiles.items():
+            log(f"phase 2 [{effort}]: judging rubric tasks (judge in VRAM alone)")
+            py("--judge-only", "--out", str(results))
     finally:
         if proc:
             proc.terminate()
@@ -208,15 +161,20 @@ def main():
             except subprocess.TimeoutExpired:
                 proc.kill()
 
-    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each)")
+    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each, shared by both profiles)")
     from external_evals import run_external
-    run_external(["--config", str(CFG), "--llama", str(exe), "--out", str(RESULTS),
-                  "--logs", str(HERE / "external_logs_linux")])
+    external_args = [*common, "--logs", str(HERE / "external_logs_linux")]
+    for results in profiles.values():
+        external_args.extend(["--out", str(results)])
+    run_external(external_args)
 
-    log("writing REPORT-linux.md")
-    subprocess.run([sys.executable, str(HERE / "report.py"), "--results", str(RESULTS),
-                    "--out", str(REPORT), "--note", "Linux run"], cwd=HERE, check=True)
-    log(f"done in {(time.time()-t0)/60:.0f} min — see {REPORT}")
+    for effort, results in profiles.items():
+        report = HERE / f"REPORT-linux-{effort}.md"
+        log(f"writing {report.name}")
+        note = f"Linux run, {effort} profile; judge: qwen3.8 via {'Ollama' if ollama else 'llama-server'}"
+        subprocess.run([sys.executable, str(HERE / "report.py"), "--results", str(results),
+                        "--out", str(report), "--note", note], cwd=HERE, check=True)
+    log(f"done in {(time.time()-t0)/60:.0f} min — see REPORT-linux-low.md and REPORT-linux-high.md")
 
 
 if __name__ == "__main__":

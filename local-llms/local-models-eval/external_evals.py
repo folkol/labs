@@ -59,7 +59,7 @@ def run_external(extra_args=None):
 
 
 def main(argv=None):
-    global CFG, HARNESS_RESULTS, LOGS
+    global CFG, LOGS
     ap = argparse.ArgumentParser(description="IFEval, GSM8K, and HumanEval")
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--models", nargs="*", help="subset of model names in config.yaml")
@@ -67,16 +67,21 @@ def main(argv=None):
     ap.add_argument("--skip-humaneval", action="store_true")
     ap.add_argument("--sandbox", default="local", help="HumanEval sandbox: local or docker")
     ap.add_argument("--llama", default=None, help="llama-server executable")
-    ap.add_argument("--out", default=str(HARNESS_RESULTS), help="harness results json to update")
+    ap.add_argument("--out", type=Path, action="append",
+                    help="harness results JSON to update (repeatable; default: results.json)")
     ap.add_argument("--logs", default=str(LOGS), help="directory for Inspect logs")
     ap.add_argument("--rescore", action="store_true",
                     help="fill the results json from logs, without running models")
     args = ap.parse_args(argv)
     CFG = Path(args.config)
-    HARNESS_RESULTS = Path(args.out)
     LOGS = Path(args.logs)
+    outputs = args.out or [HARNESS_RESULTS]
+    for path in outputs:
+        if not path.is_file():
+            ap.error(f"no {path} yet — run the harness eval before this")
     if args.rescore:
-        rescore_logs()
+        for path in outputs:
+            rescore_logs(path)
         return
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
@@ -97,7 +102,8 @@ def main(argv=None):
         print(f"\n=== {m['name']} ===", flush=True)
         row = eval_model(m, cfg, tasks, args)
         rows.append(row)
-        merge_into_harness(args.limit, rows)
+        for path in outputs:
+            merge_into_harness(path, args.limit, [row])
     print_table(rows)
 
 
@@ -193,14 +199,12 @@ def score_of(logs, task_name):
     return {"accuracy": None, "error": f"no {want} metric for {task_name}", "metric": want}
 
 
-def rescore_logs():
-    """Read finished .eval logs into results.json. Safe to run after a live pass."""
+def rescore_logs(path):
+    """Read finished .eval logs into a harness results file."""
     from inspect_ai.log import read_eval_log
 
-    if not HARNESS_RESULTS.exists():
-        raise SystemExit(f"no {HARNESS_RESULTS.name}")
     cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
-    data = json.loads(HARNESS_RESULTS.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
     by_name = {r["name"]: r for r in data}
     filled = 0
     for m in cfg["models"]:
@@ -209,14 +213,14 @@ def rescore_logs():
         if target is None or not folder.exists():
             continue
         latest = {}
-        for path in folder.glob("*.eval"):
+        for log_path in folder.glob("*.eval"):
             for task_name in TASK_NAMES:
-                if f"_{task_name}_" in path.name and (
-                    task_name not in latest or path.stat().st_mtime > latest[task_name].stat().st_mtime
+                if f"_{task_name}_" in log_path.name and (
+                    task_name not in latest or log_path.stat().st_mtime > latest[task_name].stat().st_mtime
                 ):
-                    latest[task_name] = path
-        for task_name, path in latest.items():
-            log = read_eval_log(str(path))
+                    latest[task_name] = log_path
+        for task_name, log_path in latest.items():
+            log = read_eval_log(str(log_path))
             info = score_of(log, task_name)
             if info["accuracy"] is None:
                 print(f"  {m['name']}/{task_name}: {info['error']}", flush=True)
@@ -228,8 +232,8 @@ def rescore_logs():
             }
             print(f"  {m['name']}/{task_name}: {info['accuracy']:.0%}", flush=True)
             filled += 1
-    HARNESS_RESULTS.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    print(f"updated {HARNESS_RESULTS} ({filled} scores)", flush=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    print(f"updated {path} ({filled} scores)", flush=True)
 
 
 def is_llama_server(m):
@@ -318,16 +322,14 @@ def http_json(url, body=None, timeout=5):
         return json.load(r)
 
 
-def merge_into_harness(limit, rows):
-    """Fold sampled scores into results.json so report.py can print one table."""
-    if not HARNESS_RESULTS.exists():
-        raise SystemExit(f"no {HARNESS_RESULTS.name} yet — run the harness eval before this")
-    data = json.loads(HARNESS_RESULTS.read_text(encoding="utf-8"))
+def merge_into_harness(path, limit, rows):
+    """Fold sampled scores into a harness results file."""
+    data = json.loads(path.read_text(encoding="utf-8"))
     by_name = {r["name"]: r for r in data}
     for row in rows:
         target = by_name.get(row["name"])
         if target is None:
-            print(f"  {row['name']} is not in {HARNESS_RESULTS.name}; skipped", flush=True)
+            print(f"  {row['name']} is not in {path.name}; skipped", flush=True)
             continue
         for task_name, info in row["tasks"].items():
             acc = info.get("accuracy")
@@ -337,8 +339,8 @@ def merge_into_harness(limit, rows):
             }
         if row.get("vram"):
             target.setdefault("vram", {}).update(row["vram"])
-    HARNESS_RESULTS.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    print(f"updated {HARNESS_RESULTS}", flush=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    print(f"updated {path}", flush=True)
 
 
 def print_table(rows):

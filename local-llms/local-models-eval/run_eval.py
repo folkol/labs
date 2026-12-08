@@ -39,13 +39,13 @@ TURN_PROMPT = (
 
 # ---------- server management ----------
 
-def start_server(llama, gguf, port, ctx, threads):
+def start_server(llama, gguf, port, ctx, threads, reasoning_effort="medium"):
     log = HERE / "logs" / f"server_{port}.log"
     log.parent.mkdir(exist_ok=True)
     logf = open(log, "ab")
     proc = subprocess.Popen(
         [llama, "-m", gguf, "-ngl", "99", "-c", str(ctx), "-t", str(threads),
-         "--port", str(port), "--no-webui", "--metrics", "--reasoning-effort", "medium"],
+         "--port", str(port), "--no-webui", "--metrics", "--reasoning-effort", reasoning_effort],
         stdout=logf, stderr=subprocess.STDOUT,
     )
     url = f"http://127.0.0.1:{port}/v1"
@@ -133,8 +133,8 @@ def chat_stream(url, model, prompt, max_tokens, keep_alive=None,
                 vendor="llama"):
     """Returns (text, ttft_s, tokens_per_s, n_tokens, truncated, total_s).
 
-    Quality tasks use the defaults (thinking on, medium effort). The decode
-    probe turns thinking off. Turn-time probes run both modes and use total_s,
+    Quality tasks and thinking-on turns use the configured model effort.
+    The decode probe turns thinking off. Turn-time probes use total_s,
     the wall clock from send until the model stops.
     """
     t0 = time.perf_counter()
@@ -266,9 +266,11 @@ def gguf_path(m):
     return str(path.resolve())
 
 
-def eval_model(m, cfg, llama, no_judge):
+def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
     max_tok = cfg["max_tokens"]
     runs = cfg["runs"]
+    requested_effort = effort_profile or m.get("reasoning_effort", cfg.get("reasoning_effort", "medium"))
+    effort = m.get("reasoning_effort_map", {}).get(requested_effort, requested_effort)
     # Free the GPU before this model allocates. Ollama will not do it on its
     # own when the next runner is llama-server.
     unload_ollama(cfg)
@@ -287,7 +289,8 @@ def eval_model(m, cfg, llama, no_judge):
         vendor = "llama"
         port = cfg["server"]["port_base"] + m["_idx"]
         print(f"\n=== {m['name']} (port {port}) ===")
-        proc, url = start_server(llama, m["gguf"], port, cfg["server"]["ctx"], cfg["server"]["threads"])
+        proc, url = start_server(llama, m["gguf"], port, cfg["server"]["ctx"],
+                                 cfg["server"]["threads"], reasoning_effort=effort)
         name = model_name(url)
     # Hold an Ollama model until this run finishes; default keep_alive is 5m
     # and a long task list would otherwise reload mid-run.
@@ -338,12 +341,13 @@ def eval_model(m, cfg, llama, no_judge):
                 }
 
             turn_off = measure_turn(False, "low", "turn no-think")
-            turn_med = measure_turn(True, "medium", "turn medium")
+            turn_think = measure_turn(True, effort, "turn think")
             out["speed"] = {
                 "ttft_ms_mean": round(statistics.mean(ttps) * 1000),
                 "tok_per_s_mean": round(statistics.mean(tss), 1),
                 "turn_no_thinking_low": turn_off,
-                "turn_medium": turn_med,
+                "reasoning_effort": effort,
+                "turn_medium": turn_think,  # Keep the existing results key for compatibility.
             }
             print(f"  tok/s (thinking off): ttft={out['speed']['ttft_ms_mean']}ms  "
                   f"{out['speed']['tok_per_s_mean']} tok/s")
@@ -355,8 +359,8 @@ def eval_model(m, cfg, llama, no_judge):
                 return f"{block['seconds_mean']}s, {block['tokens_mean']} tok{note}"
 
             print(f"  turn thinking off: {fmt_turn(turn_off)}")
-            print(f"  turn medium:       {fmt_turn(turn_med)}")
-            for label in ("tok/s", "turn no-think", "turn medium"):
+            print(f"  turn thinking on ({effort}): {fmt_turn(turn_think)}")
+            for label in ("tok/s", "turn no-think", "turn think"):
                 info = gpu.spilled(label)
                 if info:
                     print(f"  {label}: {warning_text(info)}")
@@ -368,7 +372,7 @@ def eval_model(m, cfg, llama, no_judge):
                     with gpu.span(t["id"]):
                         resp, ttft, tps, *_ = chat_stream(
                             url, name, t["prompt"], max_tok, keep_alive=hold,
-                            num_ctx=ctx, vendor=vendor)
+                            reasoning_effort=effort, num_ctx=ctx, vendor=vendor)
                     if first_resp is None:
                         first_resp = resp
                     if "checks" in t:
@@ -403,6 +407,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
     ap.add_argument("--models", nargs="*", help="subset of model names")
+    ap.add_argument("--effort-profile", choices=("low", "high"),
+                    help="apply a common thinking effort, allowing per-model equivalents")
     ap.add_argument("--llama", default=shutil.which("llama-server") or "llama-server")
     ap.add_argument("--no-judge", action="store_true",
                     help="generate judged-task responses but defer scoring")
@@ -441,7 +447,8 @@ def main():
         if not Path(m["gguf"]).exists():
             raise SystemExit(f"missing gguf: {m['gguf']}")
 
-    results = [eval_model(m, cfg, args.llama, args.no_judge) for m in models]
+    results = [eval_model(m, cfg, args.llama, args.no_judge, effort_profile=args.effort_profile)
+               for m in models]
     Path(args.out).write_text(json.dumps(results, indent=2), encoding="utf-8")
     print_report(results, args.out)
 
@@ -461,8 +468,8 @@ def print_report(results, out=None):
     dual = "no_thinking_low" in sp0
     print("\n" + "=" * 78)
     if turns:
-        print("tok/s: decode rate, thinking off. off/med: seconds until a short edit finishes")
-        head = f"{'model':<20}{'tok/s':>8}{'off s':>8}{'med s':>8}"
+        print("tok/s: decode rate, thinking off. off/on: seconds until a short edit finishes")
+        head = f"{'model':<20}{'tok/s':>8}{'off s':>8}{'on s':>8}{'effort':>8}"
     elif dual:
         print("speed: off = no thinking, low effort; med = thinking, medium effort")
         head = f"{'model':<20}{'off ms':>8}{'off t/s':>8}{'med ms':>8}{'med t/s':>8}"
@@ -479,7 +486,7 @@ def print_report(results, out=None):
         if turns:
             nums = (f"{sp['tok_per_s_mean']:>8}"
                     f"{_turn_cell(sp['turn_no_thinking_low'])}"
-                    f"{_turn_cell(sp['turn_medium'])}")
+                    f"{_turn_cell(sp['turn_medium'])}{sp.get('reasoning_effort', 'medium'):>8}")
         elif dual:
             low, med = sp["no_thinking_low"], sp["medium"]
             nums = (f"{low['ttft_ms_mean']:>8}{low['tok_per_s_mean']:>8}"

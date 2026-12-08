@@ -79,15 +79,16 @@ def main():
             "Turn time is seconds until the model finishes a short edit, from send until it stops. "
             "A star means at least one run hit the token cap and was left out of the mean.",
             "",
-            "| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn medium (s) | vs baseline |",
-            "|---|---|---|---|---|---|---|---|",
+            "| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn think (s) | vs baseline | effort |",
+            "|---|---|---|---|---|---|---|---|---|",
         ]
         for r in [baseline] + rows:
             sp = r["speed"]
             lines.append(
                 f"| {r['name']} | {sp['ttft_ms_mean']} | {sp['tok_per_s_mean']} | {vs_rate(sp)} "
                 f"| {turn_cell(sp['turn_no_thinking_low'])} | {vs_turn(sp, 'turn_no_thinking_low')} "
-                f"| {turn_cell(sp['turn_medium'])} | {vs_turn(sp, 'turn_medium')} |"
+                f"| {turn_cell(sp['turn_medium'])} | {vs_turn(sp, 'turn_medium')} "
+                f"| {sp.get('reasoning_effort', 'medium')} |"
             )
     elif dual:
         lines += [

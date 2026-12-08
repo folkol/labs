@@ -196,6 +196,10 @@ def hf_cached_or_download(m):
 
 def resolve_gguf(m, cfg):
     """Find a GGUF without copying it into models/."""
+    if m.get("gguf"):
+        configured = HERE / m["gguf"]
+        if configured.is_file():
+            return configured, "configured path"
     local = list((MODELS / m["name"]).glob("*.gguf"))
     if local:
         return max(local, key=lambda p: p.stat().st_size), "project models/"
@@ -248,7 +252,8 @@ def step_ollama(cfg):
         with urllib.request.urlopen(base + "/models", timeout=5) as r:
             tags = json.load(r)["data"]
     except Exception as e:
-        raise SystemExit(f"Ollama not reachable at {base}: {e}")
+        raise SystemExit(f"Ollama not reachable at {base}: {e}\n"
+                         "Start Ollama (open the app or run 'ollama serve') and retry.")
     have = {t["id"].split(":")[0] for t in tags}
     for m in cfg["models"]:
         if m.get("runner") == "llama_server":
@@ -336,13 +341,16 @@ def main():
         cmd = [sys.executable, "run_eval.py", "--config", str(CFG), "--llama", str(exe), *args]
         subprocess.run(cmd, cwd=HERE, check=True)
 
-    log("phase 1: speed + deterministic tasks (all candidates)")
-    py("--no-judge")
+    profiles = {effort: HERE / f"results-{effort}.json" for effort in ("low", "high")}
+    for effort, results in profiles.items():
+        log(f"phase 1 [{effort}]: speed + local tasks (all candidates)")
+        py("--no-judge", "--effort-profile", effort, "--out", str(results))
 
     proc = None if ollama else step_judge(cfg, exe)
     try:
-        log("phase 2: judging rubric tasks (judge in VRAM alone)")
-        py("--judge-only")
+        for effort, results in profiles.items():
+            log(f"phase 2 [{effort}]: judging rubric tasks (judge in VRAM alone)")
+            py("--judge-only", "--out", str(results))
     finally:
         if proc:
             proc.terminate()
@@ -351,14 +359,20 @@ def main():
             except subprocess.TimeoutExpired:
                 proc.kill()
 
-    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each)")
+    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each, shared by both profiles)")
     from external_evals import run_external
-    run_external(["--llama", str(exe)])
+    external_args = ["--config", str(CFG), "--llama", str(exe)]
+    for results in profiles.values():
+        external_args.extend(["--out", str(results)])
+    run_external(external_args)
 
-    log("writing REPORT.md")
-    subprocess.run([sys.executable, str(HERE / "report.py")], cwd=HERE, check=True)
+    for effort, results in profiles.items():
+        report = HERE / f"REPORT-{effort}.md"
+        log(f"writing {report.name}")
+        subprocess.run([sys.executable, str(HERE / "report.py"),
+                        "--results", str(results), "--out", str(report)], cwd=HERE, check=True)
 
-    log(f"done in {(time.time()-t0)/60:.0f} min — see {HERE/'REPORT.md'}")
+    log(f"done in {(time.time()-t0)/60:.0f} min — see REPORT-low.md and REPORT-high.md")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,10 @@
 ollama:
   base_url: http://localhost:11434/v1
+reasoning_effort: low
 models:
 - name: qwen3.8-27b
+  reasoning_effort_map:
+    high: xhigh
   ollama_name: qwen3.8
   runner: llama_server
   gguf: E:/.ollama/models/blobs/sha256-f5f1dd8920d417aac2718b0bda3403da274301efdd6760b4f0f4b864ff2ad57d
@@ -25,6 +28,11 @@ models:
   include: '*IQ4_NL*'
   runner: llama_server
   gguf: models/inkling-2-mini/Inkling-2-Mini-IQ4_NL.gguf
+- name: qwen4-35b-a3b
+  repo: bartowski/Qwen4-35B-A3B-GGUF
+  include: Qwen4-35B-A3B-Q3_K_M.gguf
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--bartowski--Qwen4-35B-A3B-GGUF/snapshots/beca70cfdea28322e3ed11e224848936fb0ccfc6/Qwen4-35B-A3B-Q3_K_M.gguf
+  runner: llama_server
 judge:
   base_url: http://localhost:11434/v1
   model: qwen3.8:latest

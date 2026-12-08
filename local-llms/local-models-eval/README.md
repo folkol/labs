@@ -113,9 +113,9 @@ Scores are 0–100. Local tasks are the best of 3 runs with thinking on at the r
 uv run e2e.py
 ```
 
-Phase 1 is speed and deterministic tasks. Phase 2 is the qwen3.8 judge on the three rubric tasks. Phase 3 is IFEval, GSM8K, and HumanEval, 20 samples each, folded into the same `results.json`. `REPORT.md` is written after that. Re-runs skip finished downloads.
+The speed and local tasks run once per effort profile (`low` and `high`), then the qwen3.8 judge scores the rubric tasks for each. IFEval, GSM8K, and HumanEval run once (20 samples each, thinking off) and feed both profiles.
 
-Every candidate is served by llama-server, including qwen, whose GGUF is the large blob already in Ollama's store. The judge stays on Ollama. One run writes `results.json` and `REPORT.md`; nothing is pasted in by hand.
+Every candidate uses llama-server; the judge stays on Ollama. The run writes `results-low.json`, `results-high.json`, `REPORT-low.md`, and `REPORT-high.md`.
 
 ## Linux
 
@@ -125,8 +125,6 @@ Boot the Linux install and run this from the same checkout:
 uv run e2e-linux.py
 ```
 
-Every candidate, Inkling included, is served by llama-server with the same GGUF files as on Windows. The judge runs on llama-server too, since the Linux Ollama is too old for qwen3.8. Context stays 16384.
+All six candidates use the same GGUFs as Windows, read in place from the Windows disks. The script mounts those disks read-only through `udisksctl` and never downloads weights. The judge uses Ollama if the configured model is present, otherwise it serves the qwen GGUF with llama-server.
 
-The script writes `results-linux.json`, `REPORT-linux.md` and `external_logs_linux/`. The Windows measurements stay in `results.json` and `REPORT.md`. Setup notes and pitfalls are in [README.linux.md](README.linux.md).
-
-`nvidia-smi` has to see the 5090. The qwen GGUF is the blob on the Windows `E:` drive, so that disk has to be mounted; the script mounts it read-only through `udisksctl`.
+The script writes `results-linux-{low,high}.json`, `REPORT-linux-{low,high}.md`, and `external_logs_linux/`, leaving the Windows outputs untouched. See [README.linux.md](README.linux.md) for setup.
