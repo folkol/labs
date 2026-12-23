@@ -51,26 +51,47 @@ Inkling 2 Mini is a 26B looped mixture-of-experts model (about 3B active per tok
 
 ### Linux, same PC
 
-Latest Linux run: **2026-12-08**, on Ubuntu 25.10 with the same six GGUFs as the [December 8 Windows run](https://github.com/folkol/labs/blob/0701881816fbc396854b81540dd42fdac31a52dc/local-llms/local-models-eval/README.md) and llama-server for both candidates and judge. The table uses the same **low / high** convention as above. A star marks a qwen3.8 rubric score; † marks an external benchmark. See the [low report](REPORT-linux-low.md), [high report](REPORT-linux-high.md), and [older 2026-11-22 report](REPORT-linux.md).
+Latest Linux run: **2026-12-23**, on Ubuntu 25.10 with the same 11 models as Windows and llama-server for both candidates and judge. Full local task scores and VRAM observations: [low profile](REPORT-linux-low.md) and [high profile](REPORT-linux-high.md). See also the [older 2026-11-22 report](REPORT-linux.md).
 
-| Metric | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini | qwen4-35b-a3b |
-|---|---|---|---|---|---|---|
-| TTFT (ms) | 99 | 47 | 116 / 64 | 49 / 50 | 68 | 81 / 85 |
-| Decode (tok/s) | 81.7 / 81.2 | 303.7 / 318.4 | 207.3 / 210.7 | 276.1 / 275.8 | 150.3 / 150.4 | 194.6 / 196.8 |
-| Turn, thinking off (s) | 0.2 | 0.1 | 0.1 | 0.1 | 0.4 / 0.5 | 0.1 |
-| Turn, thinking on (s) | 0.6 / 1.1 | 0.2 | 0.7 / 0.6 | 0.2 | 0.4 / 0.6 | 0.2 |
-| json_extract, math_word, reasoning, fix_it | 100 | 100 | 100 | 100 | 100 | 100 |
-| constraints | 100 | 100 | 0 | 100 | 100 | 100 / 88 |
-| coding | 100 | 100 | 100 / 0 | 100 | 100 | 100 |
-| summarize | 67* / 83* | 83* / 67* | 83* | 67* / 83* | 83* | 83* |
-| rewrite_tone | 67* / 50* | 100* | 67* | 100* | 100* | 100* |
-| triage | 100* | 100* | 100* | 100* | 100* | 100* |
-| ifeval | 85† | 80† | 90† | 95† | 90† | 75† |
-| gsm8k | 95† | 85† | 90† | 95† | 90† | 95† |
-| humaneval | 100† | 100† | 100† | 100† | 95† | 90† |
+- **MiniCPM5 decoded fastest** at 362.5–366.3 tok/s (4.44–4.52× the Linux baseline), completed the thinking-on edit in 0.2 s, and passed all six deterministic local tasks in both profiles. **Nemotron** was second fastest at 349.1–355.9 tok/s. **Nanbeige** had the lowest TTFT at 21 ms.
+- **Gemma led IFEval** at 90 versus the baseline's 85 and tied it on HumanEval, but scored 12 on local constraints and 50 / 0 on local coding. **Tiel-Coder and MiniCPM5** matched the baseline's 95 on GSM8K; Tiel-Coder also matched its 100 on HumanEval.
+- **TTFT was lower on Linux for all nine models with thinking-off measurements**, but decode speed was mixed. For example, MiniCPM5 started in 34 ms versus 94 / 66 ms on Windows, but decoded more slowly. Each external benchmark used only 20 samples, and the rubric judge used a different backend, so these runs don't isolate the OS's effect on quality.
 
-- **Ornith decoded fastest** at 304–318 tok/s (3.7–3.9× the Linux baseline) and passed every exact check in both profiles. **Tiel-Coder** decoded at about 276 tok/s, passed every exact check, and beat the baseline on IFEval (95 vs 85) while matching it on GSM8K and HumanEval.
-- **Every model started generating sooner and decoded faster** in both Linux profiles than in the corresponding December 8 Windows profiles. For example, Ornith's TTFT was 47 ms on Linux versus 79–88 ms on Windows. The external benchmarks used only 20 samples each and the rubric judge used a different backend, so quality differences are not evidence of an OS effect.
+#### Speed
+
+Paired values are **low / high**; a single value applies to both. The baseline uses `xhigh` for the high profile. Edit times are rounded to one decimal place (`0.0` is a rounded measurement).
+
+| Model | TTFT (ms) | Decode (tok/s) | Edit, thinking off (s) | Edit, thinking on (s) |
+|---|---|---|---|---|
+| qwen3.8-27b | 94 / 96 | 81.7 / 81.1 | 0.2 | 0.7 / 1.3 |
+| ornith-1.5-35b-a3b | 48 / 47 | 319.7 / 318.6 | 0.1 | 0.2 |
+| gemma-4-26b-a4b | 71 / 66 | 231.2 / 229.3 | 0.1 | 0.7 |
+| tiel-coder-35b-a3b | 44 / 51 | 269.5 / 267.5 | 0.1 | 0.2 |
+| inkling-2-mini | 88 / 98 | 177.5 / 178.1 | 0.4 | 0.4 / 0.6 |
+| qwen4-35b-a3b | 81 / 79 | 198.4 / 199.3 | 0.1 | 0.2 |
+| nemotron-labs-cascade-3-30b-a3b | 66 / 70 | 349.1 / 355.9 | 0.1 | 0.6 / 0.7 |
+| minicpm5-15b-a2.5b | 34 | 362.5 / 366.3 | 0.0 | 0.2 |
+| muse-glimmer-1.5-30b | — | — | — | 0.9 / 3.5 |
+| nanbeige4.3-3b | 21 | 242.4 / 242.5 | 0.1 | 0.7 / 0.6 |
+| mistral-5-nano-95b-a7b | — | — | — | 0.3 / 0.4 |
+
+#### External benchmarks
+
+Scores are shared across both profiles. Muse Glimmer and Mistral Nano have no thinking-off results because their configured templates don't offer a native off setting.
+
+| Model | IFEval | GSM8K | HumanEval |
+|---|---|---|---|
+| qwen3.8-27b | 85 | 95 | 100 |
+| ornith-1.5-35b-a3b | 70 | 85 | 100 |
+| gemma-4-26b-a4b | 90 | 90 | 100 |
+| tiel-coder-35b-a3b | 70 | 95 | 100 |
+| inkling-2-mini | 80 | 90 | 100 |
+| qwen4-35b-a3b | 85 | 90 | 95 |
+| nemotron-labs-cascade-3-30b-a3b | 60 | 85 | 100 |
+| minicpm5-15b-a2.5b | 80 | 95 | 95 |
+| muse-glimmer-1.5-30b | — | — | — |
+| nanbeige4.3-3b | 50 | 90 | 95 |
+| mistral-5-nano-95b-a7b | — | — | — |
 
 ## Machine
 

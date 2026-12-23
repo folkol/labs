@@ -5,7 +5,7 @@ uv run e2e-linux.py --prepare-only  # resolve cached weights and check CUDA; no 
 uv run e2e-linux.py                 # run both profiles
 ```
 
-This runs the models in `config.yaml` with the same `low`/`high` profiles as Windows. The published December 8 Linux reports cover the six models tested at the time. Qwen3.8 uses `xhigh` for the high profile. The speed and local tasks run for each profile; the 20-sample IFEval, GSM8K, and HumanEval benchmarks run once and feed both reports.
+This runs the models in `config.yaml` with the same `low`/`high` profiles as Windows. The December 23 Linux run covers all 11 models; see the [low report](REPORT-linux-low.md) and [high report](REPORT-linux-high.md). Qwen3.8 uses `xhigh` for the high profile. The speed and local tasks run for each profile; the 20-sample IFEval, GSM8K, and HumanEval benchmarks run once and feed both reports.
 
 `e2e-linux.py` handles Linux setup, regenerates `config-linux.yaml` from `config.yaml`, and calls the same `run_pipeline()` in `e2e.py` as the Windows entry point. Change benchmark phases or profiles there, not in the Linux adapter. Linux writes `results-linux-{low,high}.json`, `REPORT-linux-{low,high}.md`, and `external_logs_linux/` without overwriting the Windows outputs or the November Linux results.
 
