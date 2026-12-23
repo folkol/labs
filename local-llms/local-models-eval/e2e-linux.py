@@ -4,11 +4,12 @@
 # ///
 """Run the Windows low/high eval on Linux using the existing GGUFs.
 
-    uv run e2e-linux.py
+    uv run e2e-linux.py [--prepare-only]
 
 Regenerates config-linux.yaml from config.yaml and writes separate Linux
 results and reports for each profile. Never downloads model weights.
 """
+import argparse
 import json
 import os
 import re
@@ -16,7 +17,6 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import time
 import urllib.request
 from pathlib import Path, PureWindowsPath
 
@@ -34,15 +34,58 @@ BIN = HERE / ".bin" / "linux"
 log = e2e.log
 
 
-def step_llama(minimum=0):
+def cuda_version():
+    smi = subprocess.check_output(["nvidia-smi"], text=True, timeout=15)
+    match = re.search(r"CUDA Version:\s*(\d+)\.(\d+)", smi)
+    if not match:
+        raise SystemExit("Could not detect the NVIDIA driver's supported CUDA version")
+    return tuple(map(int, match.groups()))
+
+
+def cuda_asset(release, maximum):
+    builds = []
+    for asset in release["assets"]:
+        name = asset["name"]
+        match = re.search(r"-bin-ubuntu-cuda-(\d+)\.(\d+)-x64\.tar\.gz$", name)
+        if match and not name.startswith("cudart-"):
+            version = tuple(map(int, match.groups()))
+            if version <= maximum:
+                builds.append((version, asset))
+    return max(builds, key=lambda build: build[0])[1] if builds else None
+
+
+def has_cuda(exe):
+    # The release's runtime archive extracts into a sibling of the server directory.
+    runtime = sorted(exe.parent.parent.glob("cudart-*/libcudart.so.*"))
+    runtime += sorted((HERE / ".bin" / "cuda13").rglob("libcudart.so.13"))
+    env = os.environ.copy()
+    paths = dict.fromkeys(str(lib.parent.resolve()) for lib in runtime)
+    if paths:
+        old = env.get("LD_LIBRARY_PATH")
+        env["LD_LIBRARY_PATH"] = os.pathsep.join([*paths, *([old] if old else [])])
+    try:
+        proc = subprocess.run([str(exe), "--list-devices"], capture_output=True, text=True,
+                              timeout=15, env=env)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    device = re.search(r"(?m)^\s*(CUDA\d+:.*)$", proc.stdout + proc.stderr)
+    if proc.returncode != 0 or not device:
+        return False
+    if paths:
+        os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
+    log(f"  {device[1]}")
+    return True
+
+
+def step_llama(minimum, maximum_cuda):
     from e2e import cuda_runtime_asset, download_bundle, llama_meets_build, release_meets_build
 
     for exe in BIN.rglob("llama-server"):
-        if exe.is_file() and llama_meets_build(exe, minimum):
+        if exe.is_file() and llama_meets_build(exe, minimum) and has_cuda(exe):
             log(f"llama.cpp present: {exe}")
             return exe
     found = shutil.which("llama-server")
-    if found and not found.endswith(".exe") and llama_meets_build(found, minimum):
+    if found and not found.endswith(".exe") and llama_meets_build(found, minimum) and has_cuda(Path(found)):
         log(f"llama-server on PATH: {found}")
         return Path(found)
     log("fetching latest llama.cpp (Ubuntu CUDA build)")
@@ -55,23 +98,14 @@ def step_llama(minimum=0):
     for rel in releases:
         if not release_meets_build(rel["tag_name"], minimum):
             continue
-        builds = [a for a in rel["assets"]
-                  if not a["name"].startswith("cudart-")
-                  and "bin-ubuntu-cuda" in a["name"] and a["name"].endswith("-x64.tar.gz")]
-        if not builds:
-            continue
-
-        def key(a):
-            v = re.search(r"cuda-(\d+)\.(\d+)", a["name"])
-            return (int(v.group(1)), int(v.group(2))) if v else (0, 0)
-
-        builds.sort(key=key)
-        asset = builds[-1]
-        break
+        asset = cuda_asset(rel, maximum_cuda)
+        if asset:
+            break
     else:
-        raise SystemExit(f"no Ubuntu CUDA build >= b{minimum} found in recent llama.cpp releases")
+        major, minor = maximum_cuda
+        raise SystemExit(f"no Ubuntu CUDA build >= b{minimum} for CUDA <= {major}.{minor} found")
     log(f"  {rel['tag_name']} -> {asset['name']}")
-    dest = BIN / rel["tag_name"]
+    dest = BIN / rel["tag_name"] / asset["name"].removesuffix(".tar.gz")
     dest.mkdir(parents=True, exist_ok=True)
     for bundle in (cuda_runtime_asset(rel, asset), asset):
         if bundle is None:
@@ -88,43 +122,32 @@ def step_llama(minimum=0):
     if not exe:
         raise SystemExit(f"llama-server not found under {dest}")
     exe.chmod(exe.stat().st_mode | 0o755)
+    if not llama_meets_build(exe, minimum) or not has_cuda(exe):
+        raise SystemExit(f"{exe} did not report the required build and a CUDA device")
     log(f"  llama-server: {exe}")
     return exe
 
 
-def step_cuda_libs():
-    """The llama.cpp CUDA build needs CUDA 13 runtime libs; without them it silently runs on CPU."""
-    target = HERE / ".bin" / "cuda13"
-    lib = next(target.rglob("libcudart.so.13"), None) if target.exists() else None
-    if not lib and subprocess.run("ldconfig -p | grep -q libcudart.so.13", shell=True).returncode != 0:
-        log("installing CUDA 13 runtime + cuBLAS (pip wheels) into .bin/cuda13")
-        subprocess.run(["uv", "pip", "install", "--target", str(target),
-                        "nvidia-cuda-runtime", "nvidia-cublas"], check=True)
-        lib = next(target.rglob("libcudart.so.13"), None)
-    if lib:
-        os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(
-            [str(lib.parent), os.environ.get("LD_LIBRARY_PATH", "")]).rstrip(os.pathsep)
-        log(f"CUDA libs: {lib.parent}")
-
-
-def mount_windows_disks():
-    """Mount unmounted NTFS partitions read-only and return their mount paths."""
+def windows_disks(*, mount_missing=False):
+    """Return NTFS data mounts, optionally mounting missing ones read-only."""
     def disks():
         out = subprocess.check_output(
-            ["lsblk", "-J", "-l", "-o", "NAME,FSTYPE,MOUNTPOINT"], text=True)
-        return [d for d in json.loads(out)["blockdevices"] if d["fstype"] == "ntfs"]
+            ["lsblk", "-J", "-l", "-o", "NAME,FSTYPE,MOUNTPOINT,PARTTYPE"], text=True)
+        recovery = "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+        return [d for d in json.loads(out)["blockdevices"]
+                if d["fstype"] == "ntfs" and d["parttype"] != recovery]
 
-    for disk in disks():
-        if not disk["mountpoint"]:
-            subprocess.run(["udisksctl", "mount", "-b", f"/dev/{disk['name']}",
-                            "-o", "ro", "--no-user-interaction"], check=False)
+    if mount_missing and shutil.which("udisksctl"):
+        for disk in disks():
+            if not disk["mountpoint"]:
+                subprocess.run(["udisksctl", "mount", "-b", f"/dev/{disk['name']}",
+                                "-o", "ro", "--no-user-interaction"], check=False)
     return [Path(d["mountpoint"]) for d in disks() if d["mountpoint"]]
 
 
-def resolve_models(cfg, disks):
+def resolve_models(cfg, disks, *, mount_missing=None):
     """Use the exact weights named by Windows config, not alternative quants."""
-    for model in cfg["models"]:
-        gguf = model.get("gguf") or ""
+    def find(gguf):
         win = PureWindowsPath(gguf)
         candidates = []
         if win.drive and win.root:
@@ -134,7 +157,15 @@ def resolve_models(cfg, disks):
                 candidates = [proj.joinpath(*win.parts) for disk in disks
                               for proj in disk.glob("Users/*/code/labs/local-llms/local-models-eval")]
             candidates.append(HERE / gguf)
-        path = next((p for p in candidates if p.is_file()), None)
+        return next((p for p in candidates if p.is_file()), None)
+
+    for model in cfg["models"]:
+        gguf = model.get("gguf") or ""
+        path = find(gguf)
+        if path is None and gguf and mount_missing:
+            disks = mount_missing()
+            mount_missing = None
+            path = find(gguf)
         if path is None:
             raise SystemExit(f"{model['name']}: cannot find {gguf or 'a configured GGUF'}. "
                              "Mount the Windows drives and check config.yaml; no weights were downloaded.")
@@ -144,16 +175,15 @@ def resolve_models(cfg, disks):
         log(f"{model['name']}: {path} ({path.stat().st_size/1e9:.1f} GB)")
 
 
-def main():
-    t0 = time.time()
+def main(*, prepare_only=False):
     if sys.platform != "linux":
         raise SystemExit("This is the Linux variant; on Windows use: uv run e2e.py")
     if shutil.which("nvidia-smi") is None:
         raise SystemExit("nvidia-smi is not on PATH. The 5090 driver is not available in this boot.")
     cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
-    resolve_models(cfg, mount_windows_disks())
-    step_cuda_libs()
-    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0))
+    resolve_models(cfg, windows_disks(), mount_missing=lambda: windows_disks(mount_missing=True))
+    maximum_cuda = cuda_version()
+    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0), maximum_cuda)
 
     judge_model = cfg["judge"]["model"]
     tags = {t.get("name") for t in e2e.ollama_tags(cfg)}
@@ -163,46 +193,18 @@ def main():
         cfg.pop("ollama", None)
         cfg["judge"] = {"base_url": "http://127.0.0.1:8099/v1", "gguf": qwen["gguf"]}
         log(f"judge: llama-server on the qwen GGUF (no {judge_model} in local Ollama)")
-    CFG.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    CFG.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    if prepare_only:
+        log(f"ready: {CFG.name} and CUDA-enabled llama-server; no benchmarks run")
+        return
 
-    common = ["--config", str(CFG), "--llama", str(exe)]
-    profiles = {effort: HERE / f"results-linux-{effort}.json" for effort in ("low", "high")}
-
-    def py(*args):
-        subprocess.run([sys.executable, "run_eval.py", *common, *args], cwd=HERE, check=True)
-
-    for effort, results in profiles.items():
-        log(f"phase 1 [{effort}]: speed + local tasks (all candidates)")
-        py("--no-judge", "--effort-profile", effort, "--out", str(results))
-
-    proc = None if ollama else e2e.step_judge(cfg, exe)
-    try:
-        for effort, results in profiles.items():
-            log(f"phase 2 [{effort}]: judging rubric tasks (judge in VRAM alone)")
-            py("--judge-only", "--out", str(results))
-    finally:
-        if proc:
-            proc.terminate()
-            try:
-                proc.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-
-    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each, shared by both profiles)")
-    from external_evals import run_external
-    external_args = [*common, "--logs", str(HERE / "external_logs_linux")]
-    for results in profiles.values():
-        external_args.extend(["--out", str(results)])
-    run_external(external_args)
-
-    for effort, results in profiles.items():
-        report = HERE / f"REPORT-linux-{effort}.md"
-        log(f"writing {report.name}")
-        note = f"Linux run, {effort} profile; judge: qwen3.8 via {'Ollama' if ollama else 'llama-server'}"
-        subprocess.run([sys.executable, str(HERE / "report.py"), "--results", str(results),
-                        "--out", str(report), "--note", note], cwd=HERE, check=True)
-    log(f"done in {(time.time()-t0)/60:.0f} min — see REPORT-linux-low.md and REPORT-linux-high.md")
+    backend = "Ollama" if ollama else "llama-server"
+    e2e.run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama, output_tag="linux",
+                     report_note_template="Linux run, {effort} profile; judge: qwen3.8 via " + backend)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Run the local model benchmark on Linux")
+    parser.add_argument("--prepare-only", action="store_true",
+                        help="resolve weights, verify CUDA, and write config without running benchmarks")
+    main(prepare_only=parser.parse_args().prepare_only)

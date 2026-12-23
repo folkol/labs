@@ -364,33 +364,21 @@ def step_judge(cfg, exe):
     return proc
 
 
-def main(*, download_only=False):
+def run_pipeline(cfg, exe, *, config_path, judge_in_ollama, output_tag="", report_note_template=None):
+    """Run the same profiles, judge pass, external benchmarks and reports on either OS."""
     t0 = time.time()
-    cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
-    step_deps()
-    step_models(cfg)
-    if download_only:
-        log("model weights ready; no servers started or benchmarks run")
-        return
-    # The judge stays on Ollama. Every candidate is llama-server, so the
-    # binary is required either way.
-    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0))
-    ollama = bool((cfg.get("ollama") or {}).get("base_url"))
-    if ollama:
-        step_ollama(cfg)
-    else:
-        cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
+    common = ["--config", str(config_path), "--llama", str(exe)]
+    suffix = f"-{output_tag}" if output_tag else ""
+    profiles = {effort: HERE / f"results{suffix}-{effort}.json" for effort in ("low", "high")}
 
     def py(*args):
-        cmd = [sys.executable, "run_eval.py", "--config", str(CFG), "--llama", str(exe), *args]
-        subprocess.run(cmd, cwd=HERE, check=True)
+        subprocess.run([sys.executable, "run_eval.py", *common, *args], cwd=HERE, check=True)
 
-    profiles = {effort: HERE / f"results-{effort}.json" for effort in ("low", "high")}
     for effort, results in profiles.items():
         log(f"phase 1 [{effort}]: speed + local tasks (all candidates)")
         py("--no-judge", "--effort-profile", effort, "--out", str(results))
 
-    proc = None if ollama else step_judge(cfg, exe)
+    proc = None if judge_in_ollama else step_judge(cfg, exe)
     try:
         for effort, results in profiles.items():
             log(f"phase 2 [{effort}]: judging rubric tasks (judge in VRAM alone)")
@@ -405,18 +393,42 @@ def main(*, download_only=False):
 
     log("phase 3: IFEval, GSM8K, HumanEval (20 samples each, shared by both profiles)")
     from external_evals import run_external
-    external_args = ["--config", str(CFG), "--llama", str(exe)]
+    external_args = common.copy()
+    if output_tag:
+        external_args.extend(["--logs", str(HERE / f"external_logs_{output_tag}")])
     for results in profiles.values():
         external_args.extend(["--out", str(results)])
     run_external(external_args)
 
+    reports = []
     for effort, results in profiles.items():
-        report = HERE / f"REPORT-{effort}.md"
+        report = HERE / f"REPORT{suffix}-{effort}.md"
+        reports.append(report.name)
         log(f"writing {report.name}")
-        subprocess.run([sys.executable, str(HERE / "report.py"),
-                        "--results", str(results), "--out", str(report)], cwd=HERE, check=True)
+        cmd = [sys.executable, str(HERE / "report.py"), "--results", str(results), "--out", str(report)]
+        if report_note_template:
+            cmd.extend(["--note", report_note_template.format(effort=effort)])
+        subprocess.run(cmd, cwd=HERE, check=True)
 
-    log(f"done in {(time.time()-t0)/60:.0f} min — see REPORT-low.md and REPORT-high.md")
+    log(f"done in {(time.time()-t0)/60:.0f} min — see {' and '.join(reports)}")
+
+
+def main(*, download_only=False):
+    cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
+    step_deps()
+    step_models(cfg)
+    if download_only:
+        log("model weights ready; no servers started or benchmarks run")
+        return
+    # The judge stays on Ollama. Every candidate is llama-server, so the
+    # binary is required either way.
+    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0))
+    ollama = bool((cfg.get("ollama") or {}).get("base_url"))
+    if ollama:
+        step_ollama(cfg)
+    else:
+        cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
+    run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama)
 
 
 if __name__ == "__main__":

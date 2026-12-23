@@ -3,7 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import e2e
 import external_evals
@@ -59,6 +59,32 @@ class E2ETest(unittest.TestCase):
                 [str(here / "report.py"), "--results", path, "--out", str(here / f"REPORT-{effort}.md")]
                 for effort, path in zip(("low", "high"), results)
             ])
+
+    def test_tagged_pipeline_keeps_outputs_separate_and_manages_local_judge(self):
+        here = Path("/test")
+        cfg_path = here / "config-linux.yaml"
+        cfg = {"judge": {"gguf": "judge.gguf"}}
+        proc = Mock()
+        with (
+            patch.object(e2e, "HERE", here),
+            patch.object(e2e, "step_judge", return_value=proc) as judge,
+            patch.object(e2e.subprocess, "run") as run,
+            patch.object(external_evals, "run_external") as external,
+        ):
+            e2e.run_pipeline(cfg, "llama-server", config_path=cfg_path,
+                             judge_in_ollama=False, output_tag="linux",
+                             report_note_template="Linux {effort}")
+
+        judge.assert_called_once_with(cfg, "llama-server")
+        proc.terminate.assert_called_once_with()
+        proc.wait.assert_called_once_with(timeout=15)
+        common = ["--config", str(cfg_path), "--llama", "llama-server"]
+        results = [str(here / f"results-linux-{effort}.json") for effort in ("low", "high")]
+        external.assert_called_once_with([*common, "--logs", str(here / "external_logs_linux"),
+                                          "--out", results[0], "--out", results[1]])
+        for call, effort, path in zip(run.call_args_list[-2:], ("low", "high"), results):
+            self.assertEqual(call.args[0][1:], [str(here / "report.py"), "--results", path,
+                             "--out", str(here / f"REPORT-linux-{effort}.md"), "--note", f"Linux {effort}"])
 
     def test_external_scores_are_shared_without_rerunning(self):
         with tempfile.TemporaryDirectory() as tmp:

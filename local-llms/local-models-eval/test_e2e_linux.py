@@ -3,7 +3,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import yaml
 
@@ -39,7 +39,62 @@ class LinuxWeightsTest(unittest.TestCase):
                 linux.resolve_models(cfg, [windows, storage])
             self.assertEqual([m["gguf"] for m in cfg["models"]], expected)
 
+    def test_mount_is_only_requested_for_unresolved_weights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            disk = Path(tmp)
+            (disk / "cached.gguf").touch()
+            for initial, calls in (([disk], 0), ([], 1)):
+                cfg = {"models": [{"name": "cached", "gguf": "C:/cached.gguf"}]}
+                mount = Mock(return_value=[disk])
+                linux.resolve_models(cfg, initial, mount_missing=mount)
+                self.assertEqual(mount.call_count, calls)
+                self.assertEqual(cfg["models"][0]["gguf"], str(disk / "cached.gguf"))
+
     def test_missing_weight_stops_before_downloading(self):
         cfg = {"models": [{"name": "missing", "gguf": "C:/missing.gguf"}]}
         with self.assertRaisesRegex(SystemExit, "no weights were downloaded"):
             linux.resolve_models(cfg, [])
+
+
+class LinuxAdapterTest(unittest.TestCase):
+    def test_prepared_config_is_passed_to_shared_pipeline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp)
+            src = here / "config.yaml"
+            dest = here / "config-linux.yaml"
+            (here / "cached.gguf").touch()
+            src.write_text("models: [{name: qwen3.8-27b, gguf: 'E:/cached.gguf'}]\n"
+                           "judge: {model: 'qwen3.8:latest'}\n", encoding="utf-8")
+            with (
+                patch.object(linux.sys, "platform", "linux"),
+                patch.object(linux, "SRC_CFG", src),
+                patch.object(linux, "CFG", dest),
+                patch.object(linux.shutil, "which", return_value="nvidia-smi"),
+                patch.object(linux, "windows_disks", return_value=[here]),
+                patch.object(linux, "cuda_version", return_value=(13, 2)),
+                patch.object(linux, "step_llama", return_value="llama-server"),
+                patch.object(linux.e2e, "ollama_tags", return_value=[]),
+                patch.object(linux.e2e, "run_pipeline") as run,
+            ):
+                linux.main(prepare_only=True)
+                self.assertTrue(dest.is_file())
+                run.assert_not_called()
+                linux.main()
+
+            cfg = yaml.safe_load(dest.read_text(encoding="utf-8"))
+            self.assertEqual(cfg["judge"]["gguf"], str(here / "cached.gguf"))
+            run.assert_called_once_with(cfg, "llama-server", config_path=dest, judge_in_ollama=False,
+                                        output_tag="linux", report_note_template=(
+                                            "Linux run, {effort} profile; judge: qwen3.8 via llama-server"))
+
+
+class LinuxCudaTest(unittest.TestCase):
+    def test_selects_driver_compatible_server_and_not_runtime(self):
+        names = ["llama-b13649-bin-ubuntu-cuda-13.5-x64.tar.gz",
+                 "llama-b13649-bin-ubuntu-cuda-12.8-arm64.tar.gz",
+                 "cudart-llama-b13649-bin-ubuntu-cuda-12.8-x64.tar.gz",
+                 "llama-b13649-bin-ubuntu-cuda-12.8-x64.tar.gz"]
+        release = {"assets": [{"name": name} for name in names]}
+        self.assertEqual(linux.cuda_asset(release, (13, 2))["name"], names[3])
+        self.assertEqual(linux.cuda_asset(release, (13, 5))["name"], names[0])
+        self.assertIsNone(linux.cuda_asset(release, (12, 7)))
