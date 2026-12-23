@@ -2,3 +2,6 @@ models/*
 .bin/*
 */*.pyc
 .bin
+external_logs/*
+external_logs_linux/*
+logs/*
