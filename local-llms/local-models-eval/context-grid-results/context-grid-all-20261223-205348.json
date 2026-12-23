@@ -1,0 +1,31 @@
+{
+  "started": "2026-12-23T20:53:48+0100",
+  "platform": "Linux-6.17.0-41-generic-x86_64-with-glibc2.42",
+  "launcher": "context-grid-linux.py",
+  "backend": "llama",
+  "models": [
+    {
+      "model": "qwen3.8-27b",
+      "exit_code": 0,
+      "seconds": 776.4
+    },
+    {
+      "model": "ornith-1.5-35b-a3b",
+      "exit_code": 0,
+      "seconds": 360.7
+    },
+    {
+      "model": "muse-glimmer-1.5-30b",
+      "exit_code": 0,
+      "seconds": 900.2
+    }
+  ],
+  "max_contexts": "16384,32768,49152,65536,81920,98304,114688,131072,147456,163840,180224,196608,212992,229376,245760,262144",
+  "used_contexts": "16384,32768,49152,65536,81920,98304,114688,131072,147456,163840,180224,196608,212992,229376,245760,262144",
+  "decode_tokens": 128,
+  "runs": 1,
+  "log": "context-grid-results/context-grid-all-20261223-205348.log",
+  "finished": "2026-12-23T21:27:46+0100",
+  "seconds": 2037.3,
+  "success": true
+}

@@ -4,10 +4,11 @@
 # ///
 """Run the Windows low/high eval on Linux using the existing GGUFs.
 
-    uv run e2e-linux.py [--prepare-only]
+    uv run e2e-linux.py [--prepare-only | --list-models | --serve MODEL]
 
-Regenerates config-linux.yaml from config.yaml and writes separate Linux
-results and reports for each profile. Never downloads model weights.
+Benchmark mode regenerates config-linux.yaml from config.yaml and writes
+separate Linux results and reports for each profile. Serve mode starts only
+the selected model. Neither mode downloads model weights.
 """
 import argparse
 import json
@@ -175,15 +176,31 @@ def resolve_models(cfg, disks, *, mount_missing=None):
         log(f"{model['name']}: {path} ({path.stat().st_size/1e9:.1f} GB)")
 
 
-def main(*, prepare_only=False):
+def main(*, prepare_only=False, list_models=False, serve=None, ctx=None, port=8090, alias=None):
+    cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
+    if list_models:
+        for model in cfg["models"]:
+            print(model["name"])
+        return
     if sys.platform != "linux":
         raise SystemExit("This is the Linux variant; on Windows use: uv run e2e.py")
+    if serve is not None:
+        selected = next((model for model in cfg["models"] if model["name"] == serve), None)
+        if selected is None:
+            raise SystemExit(f"Unknown model {serve!r}; use --list-models to see configured names.")
+        cfg["models"] = [selected]
     if shutil.which("nvidia-smi") is None:
         raise SystemExit("nvidia-smi is not on PATH. The 5090 driver is not available in this boot.")
-    cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
     resolve_models(cfg, windows_disks(), mount_missing=lambda: windows_disks(mount_missing=True))
-    maximum_cuda = cuda_version()
-    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0), maximum_cuda)
+    server = cfg.get("server", {})
+    exe = step_llama(server.get("min_llama_build", 0), cuda_version())
+    if serve is not None:
+        context = server.get("ctx", 16384) if ctx is None else ctx
+        log(f"serving {alias or serve} at http://127.0.0.1:{port}/v1")
+        os.execv(exe, [str(exe), "-m", selected["gguf"], "--alias", alias or serve,
+                       "--jinja", "-ngl", "99", "-c", str(context),
+                       "--host", "127.0.0.1", "--port", str(port)])
+        return
 
     judge_model = cfg["judge"]["model"]
     tags = {t.get("name") for t in e2e.ollama_tags(cfg)}
@@ -204,7 +221,13 @@ def main(*, prepare_only=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run the local model benchmark on Linux")
-    parser.add_argument("--prepare-only", action="store_true",
-                        help="resolve weights, verify CUDA, and write config without running benchmarks")
-    main(prepare_only=parser.parse_args().prepare_only)
+    parser = argparse.ArgumentParser(description="Benchmark or serve local models on Linux")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prepare-only", action="store_true",
+                      help="resolve weights, verify CUDA, and write config without running benchmarks")
+    mode.add_argument("--list-models", action="store_true", help="list model names from config.yaml")
+    mode.add_argument("--serve", metavar="MODEL", help="serve one configured model without running benchmarks")
+    parser.add_argument("--ctx", type=int, help="serve context size (default: server.ctx from config.yaml)")
+    parser.add_argument("--port", type=int, default=8090, help="serve port (default: 8090)")
+    parser.add_argument("--alias", help="serve API model alias (default: configured model name)")
+    main(**vars(parser.parse_args()))

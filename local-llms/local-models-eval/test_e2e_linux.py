@@ -57,6 +57,40 @@ class LinuxWeightsTest(unittest.TestCase):
 
 
 class LinuxAdapterTest(unittest.TestCase):
+    def test_serve_resolves_only_the_selected_model_and_skips_benchmarks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp)
+            src = here / "config.yaml"
+            dest = here / "config-linux.yaml"
+            weight = here / "selected model.gguf"
+            weight.touch()
+            original = ("models:\n"
+                        "- {name: missing, gguf: 'E:/missing.gguf'}\n"
+                        "- {name: selected, gguf: 'E:/selected model.gguf'}\n"
+                        "server: {min_llama_build: 13604, ctx: 8192}\n")
+            src.write_text(original, encoding="utf-8")
+            exe = here / "llama-server"
+            with (
+                patch.object(linux.sys, "platform", "linux"),
+                patch.object(linux, "SRC_CFG", src),
+                patch.object(linux, "CFG", dest),
+                patch.object(linux.shutil, "which", return_value="nvidia-smi"),
+                patch.object(linux, "windows_disks", return_value=[here]),
+                patch.object(linux, "cuda_version", return_value=(13, 2)),
+                patch.object(linux, "step_llama", return_value=exe) as setup,
+                patch.object(linux.os, "execv") as launch,
+                patch.object(linux.e2e, "run_pipeline") as run,
+            ):
+                linux.main(serve="selected", port=8091, alias="local")
+                setup.assert_called_once_with(13604, (13, 2))
+                launch.assert_called_once_with(exe, [
+                    str(exe), "-m", str(weight), "--alias", "local", "--jinja",
+                    "-ngl", "99", "-c", "8192", "--host", "127.0.0.1", "--port", "8091",
+                ])
+                run.assert_not_called()
+            self.assertFalse(dest.exists())
+            self.assertEqual(src.read_text(encoding="utf-8"), original)
+
     def test_prepared_config_is_passed_to_shared_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             here = Path(tmp)

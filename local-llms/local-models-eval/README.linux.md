@@ -9,6 +9,114 @@ This runs the models in `config.yaml` with the same `low`/`high` profiles as Win
 
 `e2e-linux.py` handles Linux setup, regenerates `config-linux.yaml` from `config.yaml`, and calls the same `run_pipeline()` in `e2e.py` as the Windows entry point. Change benchmark phases or profiles there, not in the Linux adapter. Linux writes `results-linux-{low,high}.json`, `REPORT-linux-{low,high}.md`, and `external_logs_linux/` without overwriting the Windows outputs or the November Linux results.
 
+## Try a model without benchmarking
+
+```sh
+make list-models
+make serve-model NAME=gemma-4-26b-a4b
+make serve-model NAME=nanbeige4.3-3b CTX=32768 PORT=8091 ALIAS=local
+```
+
+This starts only the selected model from `config.yaml`, using the Linux eval's GGUF and CUDA setup. It won't download weights, start a judge, or change benchmark configs or results. The server listens at `http://127.0.0.1:8090/v1` by default, with the configured model name as its API alias. `CTX` defaults to `server.ctx` in `config.yaml`. Set `ALIAS` if your client expects a specific model ID. Stop the server with Ctrl+C before starting another on the same port.
+
+You can also run `uv run e2e-linux.py --serve MODEL` directly. `make serve-ornith` still works as before.
+
+## Context-allocation grid
+
+`context_grid.py` measures the performance of the **next short turn** at different configured and occupied context sizes. The two axes are independent:
+
+- **max context**: the server allocation (`llama-server -c` or Ollama `num_ctx`)
+- **used context**: a synthetic conversation history filled with repeated `some random message` text
+
+Each measured request contains the long history followed by a short next turn (`Reply with exactly: OK`). The primary metrics are next-turn end-to-end latency and decode tok/s; prompt-prefill tok/s is retained as a secondary diagnostic. This avoids treating server startup/model loading as inference performance. `--context-reserve` leaves room for template and output overhead.
+
+The default grid is 16K, 32K, …, 256K on both axes (only cells with sufficient reserved room are run). Each cell records requested and actual prompt tokens, prompt tok/s, decode tok/s, elapsed time, VRAM, and system RAM in incremental CSV and JSON files under `context-grid-results/`.
+
+Run Qwen3.8, Ornith, and Glimmer sequentially in one go:
+
+```sh
+make context-grid-all
+```
+
+This produces each model's CSV/JSON results plus a timestamped combined console log and run summary in `context-grid-results/`:
+
+```text
+context-grid-all-YYYYMMDD-HHMMSS.log
+context-grid-all-YYYYMMDD-HHMMSS.json
+context-grid-llama-MODEL-YYYYMMDD-HHMMSS.csv
+context-grid-llama-MODEL-YYYYMMDD-HHMMSS.json
+```
+
+On Windows, run `uv run run-context-grid-all.py`; add `--backend ollama` to test Ollama directly. The default is llama.cpp.
+
+Linux, using the same GGUF/CUDA resolution as the eval, can also run one model at a time:
+
+```sh
+make context-grid-linux NAME=qwen3.8-27b
+make context-grid-linux NAME=ornith-1.5-35b-a3b
+make context-grid-linux NAME=muse-glimmer-1.5-30b
+```
+
+Start with a small smoke grid before the full 136-cell-per-model run:
+
+```sh
+make context-grid-linux NAME=muse-glimmer-1.5-30b \
+  MAX_CTXS=16k,32k,64k USED_CTXS=16k,32k,64k RUNS=1
+```
+
+Windows has a separate launcher. `llama` is the default backend and gives the cleanest max-vs-used comparison; `ollama` directly tests whether current Ollama still preallocates or develops a performance cliff:
+
+```powershell
+uv run context-grid-windows.py --model qwen3.8-27b --backend llama
+uv run context-grid-windows.py --model qwen3.8-27b --backend ollama
+uv run context-grid-windows.py --model ornith-1.5-35b-a3b --backend llama
+uv run context-grid-windows.py --model muse-glimmer-1.5-30b --backend llama
+```
+
+For Ollama, the configured `ollama_name` is used when present. Ornith and Glimmer need corresponding Ollama tags if you want to test those through the Ollama backend; otherwise use llama.cpp. Very large rows may fail to allocate on a 32 GB GPU. Such startup/request failures are recorded and the next row continues unless `--fail-fast` is supplied.
+
+### December 23 next-turn run
+
+See **[Context-grid results and visualizations](CONTEXT-GRID.md)** for the summary, relative-performance and feasible-region plots, per-model heatmaps, interpretation, and commands for regenerating the same report from future Linux or Windows results.
+
+The corrected Linux run completed all three models in 33m 57s using llama.cpp b13649 on an RTX 5090 32 GB:
+
+| Model | Successful cells | Allocation failures | Decode range | Next-turn latency range |
+|---|---:|---:|---:|---:|
+| Qwen3.8 27B | 91 | 240K and 256K max context | 44.7–67.9 tok/s | 4.51–13.88 s |
+| Ornith 1.5 35B A3B | 120 | none | 99.2–197.2 tok/s | 1.27–4.74 s |
+| Muse Glimmer 1.5 30B | 120 | none | 70.4–83.9 tok/s | 5.66–10.49 s |
+
+The synthetic history generator reached the requested occupancy: 16K–208K for Qwen3.8 and 16K–240K for Ornith and Glimmer. llama.cpp reported only about 16–17K `prompt_tokens` per request because its slot/prefix cache reused or shifted the existing prompt. Therefore:
+
+- use `raw_prompt_tokens` / `requested_context` as the occupied-context axis;
+- use `decode_tps` and `elapsed_s` as the primary next-turn metrics;
+- treat `prompt_tokens` and `prompt_tps` as cache/new-evaluation diagnostics, not total context occupancy.
+
+The run summary is [`context-grid-all-20261223-205348.json`](context-grid-results/context-grid-all-20261223-205348.json). Generate a plot with:
+
+```sh
+uv run plot-context-grid.py context-grid-results/context-grid-llama-ornith-1.csv
+```
+
+#### Qwen3.8
+
+![Qwen3.8 next-turn context grid](context-grid-results/qwen3.8-next-turn-grid.png)
+
+#### Ornith
+
+![Ornith next-turn context grid](context-grid-results/ornith-next-turn-grid.png)
+
+#### Glimmer
+
+![Glimmer next-turn context grid](context-grid-results/glimmer-next-turn-grid.png)
+
+Each image contains three heatmaps: next-turn decode speed, end-to-end next-turn latency, and process VRAM. Blank cells are combinations that were skipped because occupied context plus the safety reserve would exceed maximum context, or rows that could not allocate.
+
+The earlier malformed run accidentally kept every prompt near 16–17K. Its allocation-only diagnostic is retained for comparison, but should not be read as a used-context grid:
+
+![Ornith legacy allocation-only diagnostic](context-grid-results/ornith-allocated-context.png)
+
 ## Setup
 
 - **Weights:** The script uses the exact files from `config.yaml` in place: the Qwen3.8 blob in the Windows Ollama store and the GGUFs in the Windows checkout or Hugging Face cache. If a path can't be resolved, it tries mounting unmounted NTFS data partitions read-only via `udisksctl`. It stops if any file is still missing, without downloading or copying weights. Check `lsblk -o NAME,FSTYPE,MOUNTPOINT` and mount the relevant partition read-only if automatic mounting fails.
