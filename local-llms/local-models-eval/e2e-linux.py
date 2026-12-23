@@ -11,6 +11,8 @@ results and reports for each profile. Never downloads model weights.
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -28,40 +30,63 @@ import e2e
 HERE = e2e.HERE
 SRC_CFG = HERE / "config.yaml"
 CFG = HERE / "config-linux.yaml"
-# Match the Windows run's llama.cpp build (older builds cannot load Qwen4).
-LLAMA_TAG = "b13056"
-BIN = HERE / ".bin" / "linux" / LLAMA_TAG
+BIN = HERE / ".bin" / "linux"
 log = e2e.log
 
 
-def step_llama():
-    exe = next((p for p in BIN.rglob("llama-server") if p.is_file()), None)
-    if exe:
-        log(f"llama.cpp present: {exe}")
-        return exe
-    asset = f"llama-{LLAMA_TAG}-bin-ubuntu-cuda-13.5-x64.tar.gz"
-    url = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}/{asset}"
-    log(f"fetching {asset}")
-    BIN.mkdir(parents=True, exist_ok=True)
-    archive = BIN / "llama.tar.gz"
-    with urllib.request.urlopen(url, timeout=60) as r, open(archive, "wb") as f:
-        total = int(r.headers.get("Content-Length") or 0)
-        done = 0
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
-            done += len(chunk)
-            print(f"\r    {done/1e6:.0f}/{total/1e6:.0f} MB", end="", flush=True)
-    print()
-    log("extracting")
-    with tarfile.open(archive) as tar:
-        try:
-            tar.extractall(BIN, filter="data")
-        except TypeError:
-            tar.extractall(BIN)
-    archive.unlink()
-    exe = next((p for p in BIN.rglob("llama-server") if p.is_file() and not p.name.endswith(".exe")), None)
+def step_llama(minimum=0):
+    from e2e import cuda_runtime_asset, download_bundle, llama_meets_build, release_meets_build
+
+    for exe in BIN.rglob("llama-server"):
+        if exe.is_file() and llama_meets_build(exe, minimum):
+            log(f"llama.cpp present: {exe}")
+            return exe
+    found = shutil.which("llama-server")
+    if found and not found.endswith(".exe") and llama_meets_build(found, minimum):
+        log(f"llama-server on PATH: {found}")
+        return Path(found)
+    log("fetching latest llama.cpp (Ubuntu CUDA build)")
+    req = urllib.request.Request(
+        "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15",
+        headers={"User-Agent": "eval-e2e"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        releases = json.load(r)
+    for rel in releases:
+        if not release_meets_build(rel["tag_name"], minimum):
+            continue
+        builds = [a for a in rel["assets"]
+                  if not a["name"].startswith("cudart-")
+                  and "bin-ubuntu-cuda" in a["name"] and a["name"].endswith("-x64.tar.gz")]
+        if not builds:
+            continue
+
+        def key(a):
+            v = re.search(r"cuda-(\d+)\.(\d+)", a["name"])
+            return (int(v.group(1)), int(v.group(2))) if v else (0, 0)
+
+        builds.sort(key=key)
+        asset = builds[-1]
+        break
+    else:
+        raise SystemExit(f"no Ubuntu CUDA build >= b{minimum} found in recent llama.cpp releases")
+    log(f"  {rel['tag_name']} -> {asset['name']}")
+    dest = BIN / rel["tag_name"]
+    dest.mkdir(parents=True, exist_ok=True)
+    for bundle in (cuda_runtime_asset(rel, asset), asset):
+        if bundle is None:
+            continue
+        archive = dest / bundle["name"]
+        download_bundle(bundle, archive)
+        with tarfile.open(archive) as tar:
+            try:
+                tar.extractall(dest, filter="data")
+            except TypeError:
+                tar.extractall(dest)
+        archive.unlink()
+    exe = next((p for p in dest.rglob("llama-server") if p.is_file()), None)
     if not exe:
-        raise SystemExit(f"llama-server not found under {BIN}")
+        raise SystemExit(f"llama-server not found under {dest}")
     exe.chmod(exe.stat().st_mode | 0o755)
     log(f"  llama-server: {exe}")
     return exe
@@ -123,10 +148,12 @@ def main():
     t0 = time.time()
     if sys.platform != "linux":
         raise SystemExit("This is the Linux variant; on Windows use: uv run e2e.py")
+    if shutil.which("nvidia-smi") is None:
+        raise SystemExit("nvidia-smi is not on PATH. The 5090 driver is not available in this boot.")
     cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
     resolve_models(cfg, mount_windows_disks())
-    exe = step_llama()
     step_cuda_libs()
+    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0))
 
     judge_model = cfg["judge"]["model"]
     tags = {t.get("name") for t in e2e.ollama_tags(cfg)}

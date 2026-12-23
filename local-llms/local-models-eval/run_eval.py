@@ -302,21 +302,23 @@ def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
         out["serve"] = "sglang NVFP4/MXFP8, plain decode"
     try:
         with GpuWatch() as gpu:
-            # warmup (compiles hot loop, loads weights)
+            thinking_off = m.get("thinking_off", True)
+            # Warm the server in a mode its template supports.
             chat_stream(url, name, "Say OK.", 8, keep_alive=hold,
-                        thinking=False, reasoning_effort="low", num_ctx=ctx, vendor=vendor)
-
-            # Decode rate, once. Thinking does not change tok/s, so this probe
-            # stays thinking-off with a fixed token budget.
-            ttps, tss = [], []
-            for _ in range(runs):
-                with gpu.span("tok/s"):
-                    _, ttft, tps, *_ = chat_stream(
-                        url, name, SPEED_PROMPT, cfg["speed_max_tokens"],
-                        keep_alive=hold, thinking=False, reasoning_effort="low",
+                        thinking=not thinking_off, reasoning_effort=effort,
                         num_ctx=ctx, vendor=vendor)
-                ttps.append(ttft)
-                tss.append(tps)
+
+            # Never report a reasoning-on generation as thinking-off decode.
+            ttps, tss = [], []
+            if thinking_off:
+                for _ in range(runs):
+                    with gpu.span("tok/s"):
+                        _, ttft, tps, *_ = chat_stream(
+                            url, name, SPEED_PROMPT, cfg["speed_max_tokens"],
+                            keep_alive=hold, thinking=False, reasoning_effort="low",
+                            num_ctx=ctx, vendor=vendor)
+                    ttps.append(ttft)
+                    tss.append(tps)
 
             def measure_turn(thinking, effort, label):
                 elapsed, tokens = [], []
@@ -340,17 +342,18 @@ def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
                     "runs": runs,
                 }
 
-            turn_off = measure_turn(False, "low", "turn no-think")
+            turn_off = measure_turn(False, "low", "turn no-think") if thinking_off else None
             turn_think = measure_turn(True, effort, "turn think")
             out["speed"] = {
-                "ttft_ms_mean": round(statistics.mean(ttps) * 1000),
-                "tok_per_s_mean": round(statistics.mean(tss), 1),
+                "ttft_ms_mean": round(statistics.mean(ttps) * 1000) if ttps else None,
+                "tok_per_s_mean": round(statistics.mean(tss), 1) if tss else None,
                 "turn_no_thinking_low": turn_off,
                 "reasoning_effort": effort,
                 "turn_medium": turn_think,  # Keep the existing results key for compatibility.
             }
-            print(f"  tok/s (thinking off): ttft={out['speed']['ttft_ms_mean']}ms  "
-                  f"{out['speed']['tok_per_s_mean']} tok/s")
+            if thinking_off:
+                print(f"  tok/s (thinking off): ttft={out['speed']['ttft_ms_mean']}ms  "
+                      f"{out['speed']['tok_per_s_mean']} tok/s")
 
             def fmt_turn(block):
                 if block["seconds_mean"] is None:
@@ -358,7 +361,10 @@ def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
                 note = "" if block["finished"] == block["runs"] else f" ({block['finished']}/{block['runs']} finished)"
                 return f"{block['seconds_mean']}s, {block['tokens_mean']} tok{note}"
 
-            print(f"  turn thinking off: {fmt_turn(turn_off)}")
+            if turn_off is None:
+                print("  thinking-off probes skipped: not supported by this configuration")
+            else:
+                print(f"  turn thinking off: {fmt_turn(turn_off)}")
             print(f"  turn thinking on ({effort}): {fmt_turn(turn_think)}")
             for label in ("tok/s", "turn no-think", "turn think"):
                 info = gpu.spilled(label)
@@ -484,7 +490,8 @@ def print_report(results, out=None):
         q = "  ".join(cells)
         sp = r["speed"]
         if turns:
-            nums = (f"{sp['tok_per_s_mean']:>8}"
+            rate = sp["tok_per_s_mean"] if sp["tok_per_s_mean"] is not None else "—"
+            nums = (f"{rate:>8}"
                     f"{_turn_cell(sp['turn_no_thinking_low'])}"
                     f"{_turn_cell(sp['turn_medium'])}{sp.get('reasoning_effort', 'medium'):>8}")
         elif dual:

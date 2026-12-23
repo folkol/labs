@@ -2,13 +2,13 @@
 # requires-python = ">=3.10"
 # dependencies = [
 #   "inspect-ai",
-#   "inspect-evals",
+#   "inspect-evals>=0.30.0",
 #   "openai>=3.4.0",
 #   "pyyaml",
 #   "instruction_following_eval @ git+https://github.com/josejg/instruction_following_eval",
 # ]
 # ///
-r"""IFEval, GSM8K, and HumanEval via Inspect.
+r"""IFEval, GSM8K, HumanEval, and optional MBPP via Inspect.
 
 A pass check for basic instruction-following, word problems, and short
 Python functions. Not a leaderboard run: default is 20 samples per task.
@@ -18,9 +18,10 @@ Standalone (installs Inspect into its own env, does not touch e2e):
   uv run external_evals.py
   uv run external_evals.py --models qwen3.8-27b --limit 20
   uv run external_evals.py --skip-humaneval
+  uv run external_evals.py --mbpp --sandbox docker
 
 HumanEval runs generated code. The default sandbox is "local", so that
-code runs on this machine. Pass --sandbox docker if Docker is available.
+code runs on this machine. Optional MBPP requires --sandbox docker.
 
 e2e.py calls run_external() as phase 3. That re-invokes this file under
 uv, so Inspect stays out of e2e's own dependencies.
@@ -45,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 CFG = HERE / "config.yaml"
 HARNESS_RESULTS = HERE / "results.json"
 LOGS = HERE / "external_logs"
-TASK_NAMES = ("ifeval", "gsm8k", "humaneval")
+TASK_NAMES = ("ifeval", "gsm8k", "humaneval", "mbpp")
 LLAMA_PORT = 8195
 
 
@@ -60,12 +61,13 @@ def run_external(extra_args=None):
 
 def main(argv=None):
     global CFG, LOGS
-    ap = argparse.ArgumentParser(description="IFEval, GSM8K, and HumanEval")
+    ap = argparse.ArgumentParser(description="IFEval, GSM8K, HumanEval, and optional MBPP")
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--models", nargs="*", help="subset of model names in config.yaml")
     ap.add_argument("--limit", type=int, default=20, help="samples per task (default 20)")
     ap.add_argument("--skip-humaneval", action="store_true")
-    ap.add_argument("--sandbox", default="local", help="HumanEval sandbox: local or docker")
+    ap.add_argument("--mbpp", action="store_true", help="also run single-turn MBPP (requires Docker sandbox)")
+    ap.add_argument("--sandbox", default="local", help="coding sandbox: local or docker (MBPP requires docker)")
     ap.add_argument("--llama", default=None, help="llama-server executable")
     ap.add_argument("--out", type=Path, action="append",
                     help="harness results JSON to update (repeatable; default: results.json)")
@@ -96,7 +98,10 @@ def main(argv=None):
         raise SystemExit("no models selected")
 
     os.environ.setdefault("OPENAI_API_KEY", "ollama")
-    tasks = load_tasks(include_humaneval=not args.skip_humaneval, sandbox=args.sandbox)
+    if args.mbpp and args.sandbox != "docker":
+        ap.error("--mbpp requires --sandbox docker")
+    tasks = load_tasks(include_humaneval=not args.skip_humaneval, sandbox=args.sandbox,
+                       include_mbpp=args.mbpp)
     rows = []
     for m in models:
         print(f"\n=== {m['name']} ===", flush=True)
@@ -107,7 +112,7 @@ def main(argv=None):
     print_table(rows)
 
 
-def load_tasks(include_humaneval, sandbox):
+def load_tasks(include_humaneval, sandbox, include_mbpp=False):
     try:
         from inspect_evals.gsm8k import gsm8k
         from inspect_evals.ifeval import ifeval
@@ -119,10 +124,20 @@ def load_tasks(include_humaneval, sandbox):
     if include_humaneval:
         from inspect_evals.humaneval import humaneval
         tasks.append(("humaneval", humaneval(sandbox=sandbox)))
+    if include_mbpp:
+        from inspect_evals.mbpp import mbpp
+        tasks.append(("mbpp", mbpp(agentic=False, split="sanitized")))
     return tasks
 
 
 def eval_model(m, cfg, tasks, args):
+    if not m.get("thinking_off", True):
+        reason = "thinking-off evaluation is not supported by this configuration"
+        print(f"  skipped: {reason}", flush=True)
+        return {"name": m["name"], "tasks": {
+            name: {"accuracy": None, "error": reason} for name, _ in tasks
+        }, "vram": {}}
+
     from inspect_ai import eval as inspect_eval
 
     proc = None
@@ -132,7 +147,7 @@ def eval_model(m, cfg, tasks, args):
             from official_server import start_official
             proc, base_url, model_id = start_official(m, cfg)
         elif is_llama_server(m):
-            exe = args.llama or find_llama()
+            exe = args.llama or find_llama(cfg.get("server", {}).get("min_llama_build", 0))
             proc, base_url, model_id = start_llama(exe, m, cfg)
         else:
             base_url = (m.get("base_url") or cfg["ollama"]["base_url"]).rstrip("/")
@@ -158,6 +173,7 @@ def eval_model(m, cfg, tasks, args):
                             fail_on_error=False,
                             # "full" redraws the whole window. cmd.exe flickers.
                             display="plain",
+                            **({"epochs": 1} if task_name == "mbpp" else {}),
                         )
                 except Exception as e:
                     scores[task_name] = {"accuracy": None, "error": str(e)}
@@ -242,14 +258,17 @@ def is_llama_server(m):
     return m.get("runner") == "llama_server" or not (m.get("base_url") and (m.get("id") or m.get("ollama_name")))
 
 
-def find_llama():
+def find_llama(minimum=0):
+    from e2e import llama_meets_build
+
     found = shutil.which("llama-server")
-    if found:
+    if found and llama_meets_build(found, minimum):
         return found
-    hits = list((HERE / ".bin").rglob("llama-server.exe")) + list((HERE / ".bin").rglob("llama-server"))
-    if hits:
-        return str(hits[0])
-    raise SystemExit("llama-server not on PATH and not under .bin/")
+    name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+    for exe in (HERE / ".bin").rglob(name):
+        if exe.is_file() and llama_meets_build(exe, minimum):
+            return str(exe)
+    raise SystemExit(f"llama-server >= b{minimum} not found on PATH or under .bin/")
 
 
 def start_llama(exe, m, cfg):

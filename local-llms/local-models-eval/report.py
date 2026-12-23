@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results.json"
 TASK_ORDER = ["json_extract", "constraints", "math_word", "coding", "reasoning",
               "fix_it", "summarize", "rewrite_tone", "triage",
-              "ifeval", "gsm8k", "humaneval"]
+              "ifeval", "gsm8k", "humaneval", "mbpp"]
 JUDGED = {"summarize", "rewrite_tone", "triage"}
-SAMPLED = {"ifeval", "gsm8k", "humaneval"}
+SAMPLED = {"ifeval", "gsm8k", "humaneval", "mbpp"}
 
 
 def main():
@@ -46,23 +46,26 @@ def main():
     dual = "no_thinking_low" in baseline["speed"]
 
     def vs_rate(sp):
+        a, b = sp["tok_per_s_mean"], baseline["speed"]["tok_per_s_mean"]
+        if not a or not b:
+            return "—"
         if sp is baseline["speed"]:
             return "1.00× (baseline)"
-        ratio = sp["tok_per_s_mean"] / baseline["speed"]["tok_per_s_mean"]
+        ratio = a / b
         return f"{ratio:.2f}× faster" if ratio >= 1 else f"{1/ratio:.2f}× slower"
 
     def vs_turn(sp, key):
-        if sp is baseline["speed"]:
-            return "1.00× (baseline)"
-        a = sp[key]["seconds_mean"]
-        b = baseline["speed"][key]["seconds_mean"]
+        a = (sp[key] or {}).get("seconds_mean")
+        b = (baseline["speed"][key] or {}).get("seconds_mean")
         if a is None or b is None or a == 0:
             return "—"
+        if sp is baseline["speed"]:
+            return "1.00× (baseline)"
         ratio = b / a
         return f"{ratio:.2f}× faster" if ratio >= 1 else f"{1/ratio:.2f}× slower"
 
     def turn_cell(block):
-        if block["seconds_mean"] is None:
+        if not block or block["seconds_mean"] is None:
             return "—"
         mark = "" if block["finished"] == block["runs"] else "*"
         return f"{block['seconds_mean']}{mark}"
@@ -77,15 +80,18 @@ def main():
         lines += [
             "tok/s is the decode rate with thinking off, over a fixed 512-token generation. "
             "Turn time is seconds until the model finishes a short edit, from send until it stops. "
-            "A star means at least one run hit the token cap and was left out of the mean.",
+            "A star means at least one run hit the token cap and was left out of the mean. "
+            "A dash means no result (including unsupported thinking-off runs).",
             "",
             "| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn think (s) | vs baseline | effort |",
             "|---|---|---|---|---|---|---|---|---|",
         ]
         for r in [baseline] + rows:
             sp = r["speed"]
+            ttft = sp["ttft_ms_mean"] if sp["ttft_ms_mean"] is not None else "—"
+            rate = sp["tok_per_s_mean"] if sp["tok_per_s_mean"] is not None else "—"
             lines.append(
-                f"| {r['name']} | {sp['ttft_ms_mean']} | {sp['tok_per_s_mean']} | {vs_rate(sp)} "
+                f"| {r['name']} | {ttft} | {rate} | {vs_rate(sp)} "
                 f"| {turn_cell(sp['turn_no_thinking_low'])} | {vs_turn(sp, 'turn_no_thinking_low')} "
                 f"| {turn_cell(sp['turn_medium'])} | {vs_turn(sp, 'turn_medium')} "
                 f"| {sp.get('reasoning_effort', 'medium')} |"
@@ -130,7 +136,7 @@ def main():
     if sample_n:
         lines += [
             f"Rows marked † are percent correct on {sample_n} samples of an off-the-shelf "
-            "task (IFEval, GSM8K, HumanEval), with thinking off. A star is an LLM-judged score. "
+            "task (IFEval, GSM8K, HumanEval, or MBPP), with thinking off. A star is an LLM-judged score. "
             "A ! means that trial was paging VRAM.",
             "",
         ]

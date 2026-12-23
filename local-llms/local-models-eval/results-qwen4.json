@@ -1,0 +1,104 @@
+[
+  {
+    "name": "qwen4-35b-a3b",
+    "gguf": "C:\\Users\\folkol\\.cache\\huggingface\\hub\\models--bartowski--Qwen4-35B-A3B-GGUF\\snapshots\\beca70cfdea28322e3ed11e224848936fb0ccfc6\\Qwen4-35B-A3B-Q3_K_M.gguf",
+    "tasks": {
+      "json_extract": {
+        "score": 100,
+        "details": {
+          "json_parses": true,
+          "vendor": true,
+          "due_date": true,
+          "amount": true
+        }
+      },
+      "constraints": {
+        "score": 88,
+        "details": {
+          "sentence_count": true,
+          "word_limit": true,
+          "numbers_split": true,
+          "no_and": true,
+          "no_solar": true,
+          "no_comma": false,
+          "diesel_first": true,
+          "all_periods": true
+        }
+      },
+      "math_word": {
+        "score": 100,
+        "details": {
+          "answer_present": true,
+          "answer_correct": true
+        }
+      },
+      "coding": {
+        "score": 100,
+        "details": {
+          "code_present": true,
+          "tests_pass": true
+        }
+      },
+      "reasoning": {
+        "score": 100,
+        "details": {
+          "answer_present": true,
+          "answer_correct": true
+        }
+      },
+      "summarize": {
+        "score": null,
+        "details": {},
+        "response": "A city's switch to smart-dimming LEDs cut lighting electricity use by 34% while reported nighttime traffic incidents rose 9%, but an audit traced the increase to three arterials dimmed 40% below the standard, and restoring their brightness returned the incident rate to baseline within a quarter\u2014prompting the city to treat dimming as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents had already run 2% above the prior year before any dimming occurred."
+      },
+      "rewrite_tone": {
+        "score": null,
+        "details": {},
+        "response": "**Subject: Outstanding Delivery \u2014 ITEM #A-118**\n\nDear [Vendor Contact],\n\nWe have not yet received ITEM #A-118, which carries a contract value of $2,140.\n\nThis would be the second late delivery this quarter.\n\nPlease confirm delivery by Thursday. If ITEM #A-118 is not delivered by that date, we will cancel the contract in full.\n\nWe would appreciate written confirmation of the delivery date at your earliest convenience.\n\nRegards,\n[Your Name]\n[Title / Company]"
+      },
+      "fix_it": {
+        "score": 100,
+        "details": {
+          "code_present": true,
+          "tests_pass": true
+        }
+      },
+      "triage": {
+        "score": null,
+        "details": {},
+        "response": "A\n\nThe passage attributes the incident increase to three arterials dimmed 40% below standard and states those corridors returned to baseline after being brightened, while it never mentions Main Street or which corridors had the most LEDs installed."
+      }
+    },
+    "speed": {
+      "ttft_ms_mean": 131,
+      "tok_per_s_mean": 185.3,
+      "turn_no_thinking_low": {
+        "seconds_mean": 0.2,
+        "tokens_mean": 17,
+        "finished": 3,
+        "runs": 3
+      },
+      "reasoning_effort": "high",
+      "turn_medium": {
+        "seconds_mean": 0.2,
+        "tokens_mean": 20,
+        "finished": 3,
+        "runs": 3
+      }
+    },
+    "vram": {
+      "constraints": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 363,
+        "active_samples": 3
+      },
+      "coding": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 372,
+        "active_samples": 9
+      }
+    }
+  }
+]

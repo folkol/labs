@@ -1,3 +1,4 @@
 models/*
+.bin/*
 */*.pyc
 .bin

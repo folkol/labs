@@ -4,35 +4,54 @@ Speed and quality of local models against a qwen3.8-27b baseline.
 
 ## Findings
 
-Latest Windows run: **2026-12-08**, six models served by llama-server on an RTX 5090. Paired values are **low / high** profile results; qwen3.8 uses `xhigh` for the high profile. Single values apply to both profiles. [REPORT.md](REPORT.md) is the older 2026-11-22 run.
+Latest Windows run: **2026-12-23**, 11 models served by llama-server on an RTX 5090, **115 minutes** end to end. Full results: [low profile](REPORT-low.md) and [high profile](REPORT-high.md). [REPORT.md](REPORT.md) is the older 2026-11-22 run.
 
-| Metric | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini | qwen4-35b-a3b |
-|---|---|---|---|---|---|---|
-| TTFT (ms) | 161 / 153 | 79 / 88 | 177 / 120 | 92 / 77 | 132 / 127 | 166 / 152 |
-| Decode (tok/s) | 79.0 / 80.1 | 291.6 / 299.6 | 201.8 / 203.7 | 259.9 / 260.4 | 144.3 / 144.2 | 186.4 / 186.5 |
-| Turn, thinking off (s) | 0.3 | 0.1 | 0.2 / 0.1 | 0.1 | 0.5 | 0.2 |
-| Turn, thinking on (s) | 0.7 / 1.3 | 0.2 | 0.8 | 0.2 | 0.5 / 0.8 | 0.3 |
-| json_extract, math_word, reasoning, fix_it | 100 | 100 | 100 | 100 | 100 | 100 |
-| constraints | 100 | 100 | 0 | 100 | 100 | 100 |
-| coding | 100 | 100 | 0 / 50 | 100 | 100 | 100 |
-| summarize | 67* / 83* | 67* | 83* / 100* | 67* | 67* / 83* | 83* |
-| rewrite_tone | 67* | 100* | 67* | 100* | 100* | 100* |
-| triage | 100* | 100* | 100* | 100* | 100* | 100* |
-| ifeval | 85† | 85† | 90† | 90† | 85† | 80† |
-| gsm8k | 95† | 85† | 90† | 95† | 90† | 95† |
-| humaneval | 100† | 100† | 100† | 100† | 95† | 90† |
+- **MiniCPM5 decoded fastest** at 381.5–385.3 tok/s (4.54–4.60× the baseline) and completed the thinking-on edit in 0.2 / 0.1 s. It passed all six deterministic local tasks in both profiles, led IFEval at 95, and tied the baseline at 100 on HumanEval, but scored 85 on GSM8K versus the baseline's 95.
+- **Inkling came closest to matching the baseline across the three external benchmarks:** 85 / 95 / 100 versus 90 / 95 / 100 (one fewer correct IFEval answer). It passed all six deterministic local tasks in both profiles and decoded about 2.1× as fast as the baseline, but took longer on the thinking-off edit.
+- **Nemotron and Gemma led judged summarization** at 100 in low and high, respectively. Nemotron was second fastest in decode, but scored 60 on IFEval. Gemma scored 0 on both local constraints and coding in both profiles. **Nanbeige** had the lowest TTFT (33 / 39 ms), but the lowest IFEval score (45).
+- **Muse Glimmer and Mistral Nano** passed all six deterministic local tasks in both profiles, but their configured templates don't offer a native thinking-off mode, so there are no TTFT, decode, thinking-off edit, or external scores. No trial that ran long enough to assess showed signs of VRAM paging; short trials are inconclusive.
 
-TTFT and decode are measured with thinking off; differences between profiles in those rows are not effects of reasoning effort. A star marks a qwen3.8 rubric score. External benchmarks (†) used the same 20 thinking-off samples per benchmark for both profiles; one sample is worth five points. IFEval uses the strict prompt score.
+### Speed
 
-- **Ornith decoded fastest** at 292–300 tok/s (about 3.7× the baseline). It passed every exact-check task, but scored 85 on GSM8K versus the baseline's 95.
-- **Tiel-Coder matched or beat the baseline on all three external benchmarks** (90/95/100 vs 85/95/100), decoded at about 260 tok/s, and tied Ornith's 0.2 s thinking-on edit time in both profiles.
-- **Gemma led high-profile summarization** (100), but scored 0 on constraints and 0/50 on coding. **Qwen4** passed every exact check and tied the baseline on GSM8K, but scored 90 on HumanEval. **Inkling** passed every exact check and decoded at about 144 tok/s; its thinking-off edit still took 0.5 s versus the baseline's 0.3 s.
+Paired values are **low / high**; a single value applies to both. The baseline uses `xhigh` for the high profile. TTFT and decode are measured with thinking off, so differences between profiles in those columns are not effects of reasoning effort.
+
+| Model | TTFT (ms) | Decode (tok/s) | Edit, thinking off (s) | Edit, thinking on (s) |
+|---|---|---|---|---|
+| qwen3.8-27b | 158 / 151 | 84.1 / 83.8 | 0.3 | 0.6 / 1.1 |
+| ornith-1.5-35b-a3b | 85 / 90 | 326.6 / 328.7 | 0.1 | 0.2 |
+| gemma-4-26b-a4b | 115 / 117 | 225.5 / 226.1 | 0.1 | 0.7 |
+| tiel-coder-35b-a3b | 82 / 87 | 280.6 / 280.8 | 0.1 | 0.2 |
+| inkling-2-mini | 155 / 152 | 175.0 / 175.7 | 0.5 / 0.4 | 0.4 / 0.6 |
+| qwen4-35b-a3b | 152 / 154 | 194.8 / 194.2 | 0.2 | 0.2 |
+| nemotron-labs-cascade-3-30b-a3b | 111 / 113 | 341.5 / 342.5 | 0.1 / 0.4 | 0.9 / 0.4 |
+| minicpm5-15b-a2.5b | 94 / 66 | 381.5 / 385.3 | 0.1 | 0.2 / 0.1 |
+| muse-glimmer-1.5-30b | — | — | — | 0.9 / 2.8 |
+| nanbeige4.3-3b | 33 / 39 | 244.9 / 245.3 | 0.1 | 0.7 |
+| mistral-5-nano-95b-a7b | — | — | — | 0.4 |
+
+### External benchmarks
+
+Scores are shared across the two profiles: 20 thinking-off samples per benchmark, so one sample is worth five points. IFEval uses the strict prompt score. See the linked reports for the full local task scores, including the qwen3.8-judged rubric tasks.
+
+| Model | IFEval | GSM8K | HumanEval |
+|---|---|---|---|
+| qwen3.8-27b | 90 | 95 | 100 |
+| ornith-1.5-35b-a3b | 85 | 90 | 100 |
+| gemma-4-26b-a4b | 85 | 90 | 100 |
+| tiel-coder-35b-a3b | 80 | 85 | 95 |
+| inkling-2-mini | 85 | 95 | 100 |
+| qwen4-35b-a3b | 80 | 95 | 90 |
+| nemotron-labs-cascade-3-30b-a3b | 60 | 85 | 95 |
+| minicpm5-15b-a2.5b | 95 | 85 | 100 |
+| muse-glimmer-1.5-30b | — | — | — |
+| nanbeige4.3-3b | 45 | 90 | 95 |
+| mistral-5-nano-95b-a7b | — | — | — |
 
 Inkling 2 Mini is a 26B looped mixture-of-experts model (about 3B active per token) from Thinking Machines Lab, released 2026-11-20. The weights are `thinkingmachines/Inkling-2-Mini`. This eval runs ggml-org's `Inkling-2-Mini-IQ4_NL.gguf`: Pedro Cuenca's conversion, with the NVFP4 experts in layers 0–19 at 4-bit and the other matrices at Q8_0.
 
 ### Linux, same PC
 
-Latest Linux run: **2026-12-08**, on Ubuntu 25.10 with the same six GGUFs as Windows and llama-server for both candidates and judge. The table uses the same **low / high** convention as above. See the [low report](REPORT-linux-low.md), [high report](REPORT-linux-high.md), and [older 2026-11-22 report](REPORT-linux.md).
+Latest Linux run: **2026-12-08**, on Ubuntu 25.10 with the same six GGUFs as the [December 8 Windows run](https://github.com/folkol/labs/blob/0701881816fbc396854b81540dd42fdac31a52dc/local-llms/local-models-eval/README.md) and llama-server for both candidates and judge. The table uses the same **low / high** convention as above. A star marks a qwen3.8 rubric score; † marks an external benchmark. See the [low report](REPORT-linux-low.md), [high report](REPORT-linux-high.md), and [older 2026-11-22 report](REPORT-linux.md).
 
 | Metric | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini | qwen4-35b-a3b |
 |---|---|---|---|---|---|---|
@@ -51,7 +70,7 @@ Latest Linux run: **2026-12-08**, on Ubuntu 25.10 with the same six GGUFs as Win
 | humaneval | 100† | 100† | 100† | 100† | 95† | 90† |
 
 - **Ornith decoded fastest** at 304–318 tok/s (3.7–3.9× the Linux baseline) and passed every exact check in both profiles. **Tiel-Coder** decoded at about 276 tok/s, passed every exact check, and beat the baseline on IFEval (95 vs 85) while matching it on GSM8K and HumanEval.
-- **Every model started generating sooner and decoded faster** in both Linux profiles than in the corresponding December Windows profiles. For example, Ornith's TTFT was 47 ms on Linux versus 79–88 ms on Windows. The external benchmarks used only 20 samples each and the rubric judge used a different backend, so quality differences are not evidence of an OS effect.
+- **Every model started generating sooner and decoded faster** in both Linux profiles than in the corresponding December 8 Windows profiles. For example, Ornith's TTFT was 47 ms on Linux versus 79–88 ms on Windows. The external benchmarks used only 20 samples each and the rubric judge used a different backend, so quality differences are not evidence of an OS effect.
 
 ## Machine
 
@@ -108,16 +127,55 @@ Scores are 0–100. Local tasks are the best of 3 runs with thinking on at the r
 | `ifeval` | Follows a concrete format instruction |
 | `gsm8k` | Short grade-school word problem |
 | `humaneval` | Small Python function passes its unit tests |
+| `mbpp` (opt-in) | [Mostly Basic Python Problems](https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/mbpp): a short Python program passes its assertions (sanitized split, one response per problem) |
 
 ## Run
+
+Start the Ollama app (or run `ollama serve` in a separate terminal) so the configured judge is reachable. `e2e.py` starts the candidate llama-server processes itself.
 
 ```
 uv run e2e.py
 ```
 
-The speed and local tasks run once per effort profile (`low` and `high`), then the qwen3.8 judge scores the rubric tasks for each. IFEval, GSM8K, and HumanEval run once (20 samples each, thinking off) and feed both profiles.
+The Windows end-to-end run evaluates the `low` and `high` profiles, then scores the three rubric tasks with the qwen3.8 judge for each profile. IFEval, GSM8K, and HumanEval run once with thinking off (20 samples each), and their scores go into both results files. The outputs are `results-low.json`, `results-high.json`, `REPORT-low.md`, and `REPORT-high.md`. The previous `results.json` and `REPORT.md` are left untouched. Re-runs skip finished downloads.
 
-Every candidate uses llama-server; the judge stays on Ollama. The run writes `results-low.json`, `results-high.json`, `REPORT-low.md`, and `REPORT-high.md`.
+Every candidate is served by llama-server. The qwen3.8 baseline uses the GGUF blob already in Ollama's store, and the judge stays on Ollama.
+
+The Windows config, which the Linux runner uses to generate its own config, includes Qwen4-35B-A3B and the new [model candidates](MODEL-CANDIDATES.md): Nemotron Cascade-3, MiniCPM5, Muse Glimmer 1.5, Nanbeige4.3, and Mistral 5 Nano Preview (95B total, about 7B active). Mistral uses the 26.76 GB IQ2_XXS GGUF; treat it as an extreme-quantization result and check for offload at 16K. The five downloads total about 79 GB. End-to-end runs use llama-server b13604 or newer and download a compatible build if needed. Muse Glimmer and Mistral omit thinking-off speed and external scores because their configured templates don't offer a native off setting. They still run thinking-on local tasks and edit latency.
+
+### Download weights without benchmarking
+
+```bash
+uv run e2e.py --download-only
+```
+
+This reuses existing weights, downloads missing GGUFs to the Hugging Face cache, and updates `config.yaml` with their paths. It does not install llama-server, start servers, or write benchmark results. Ollama does not need to be running with the default config.
+
+### Compare low and high reasoning effort
+
+`e2e.py` runs both profiles automatically. For just the local eval, without the judge or external benchmarks, use the same executable for both runs (Git Bash):
+
+```bash
+LLAMA=.bin/b13604/llama-server.exe  # Substitute your installed b13604-or-newer binary.
+for effort in low high; do
+  uv run --with requests --with pyyaml run_eval.py --llama "$LLAMA" \
+    --effort-profile "$effort" --no-judge --out "results-$effort.json" || break
+done
+```
+
+The high profile requests `xhigh` on Qwen3.8, whose template has no `high`. The output records the requested effort for each model. Ornith and Gemma's Windows GGUF templates support thinking on/off but don't expose graded effort, so low and high aren't distinct settings for them. The thinking-off speed tests are unchanged; the external benchmarks are not part of this comparison. With Ollama running, score each file separately with `run_eval.py --judge-only --out results-low.json` (and likewise for `results-high.json`).
+
+### Optional coding benchmark: MBPP
+
+After the Windows end-to-end run, add MBPP to the external results with Docker running:
+
+```bash
+uv run external_evals.py --mbpp --sandbox docker --out results-low.json --out results-high.json
+uv run report.py --results results-low.json --out REPORT-low.md
+uv run report.py --results results-high.json --out REPORT-high.md
+```
+
+This also reruns the default three external tests. MBPP scores one completion per problem against assertions in Docker; it uses the same 20-item limit as the other external tests. It adds a second short Python benchmark, not a repository-level coding test.
 
 ## Linux
 
@@ -127,6 +185,6 @@ Boot the Linux install and run this from the same checkout:
 uv run e2e-linux.py
 ```
 
-All six candidates use the same GGUFs as Windows, read in place from the Windows disks. The script mounts those disks read-only through `udisksctl` and never downloads weights. The judge uses Ollama if the configured model is present, otherwise it serves the qwen GGUF with llama-server.
+The Linux runner benchmarks the models in `config.yaml` using the same GGUFs as Windows, including Inkling. It mounts unmounted Windows disks read-only through `udisksctl` and never downloads weights. The judge uses Ollama if the configured model is present; otherwise it serves the qwen GGUF with llama-server.
 
 The script writes `results-linux-{low,high}.json`, `REPORT-linux-{low,high}.md`, and `external_logs_linux/`, leaving the Windows outputs untouched. See [README.linux.md](README.linux.md) for setup.

@@ -4,12 +4,13 @@
 # ///
 """End-to-end eval: deps -> llama.cpp -> model weights -> run -> judge -> external -> report.
 
-Usage:  uv run e2e.py        (deps auto-installed by uv)
+Usage:  uv run e2e.py [--download-only]  (deps auto-installed by uv)
 Requires: Python 3.10+, NVIDIA GPU + CUDA 12 runtime.
 Weights are taken from Ollama or the Hugging Face hub cache. A download
 happens only when neither already has the file, and it lands in the hub
 cache rather than models/.
 """
+import argparse
 import fnmatch
 import json
 import os
@@ -46,13 +47,42 @@ def step_deps():
         raise SystemExit(f"missing {missing} — run with: uv run e2e.py")
 
 
-def step_llama():
-    exe = next(BIN.rglob("llama-server.exe"), None)
-    if exe:
-        log(f"llama.cpp present: {exe}")
-        return exe
+def llama_meets_build(exe, minimum):
+    if not minimum:
+        return True
+    try:
+        proc = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    version = proc.stdout + proc.stderr
+    build = re.search(r"\bbuild (\d+)\b|\bversion:\s*(\d+)\s*\(", version)
+    return proc.returncode == 0 and bool(build and int(build[1] or build[2]) >= minimum)
+
+
+def release_meets_build(tag, minimum):
+    return not minimum or (tag.startswith("b") and tag[1:].isdigit() and int(tag[1:]) >= minimum)
+
+
+def cuda_runtime_asset(release, binary_asset):
+    suffix = "-bin-" + binary_asset["name"].split("-bin-", 1)[1]
+    return next((a for a in release["assets"]
+                 if a["name"].startswith("cudart-") and a["name"].endswith(suffix)), None)
+
+
+def download_bundle(asset, path):
+    url = asset["browser_download_url"]
+    log(f"downloading: {url}")
+    with urllib.request.urlopen(url, timeout=60) as response, path.open("wb") as target:
+        shutil.copyfileobj(response, target, length=1 << 20)
+
+
+def step_llama(minimum=0):
+    for exe in BIN.rglob("llama-server.exe"):
+        if exe.is_file() and llama_meets_build(exe, minimum):
+            log(f"llama.cpp present: {exe}")
+            return exe
     found = shutil.which("llama-server")
-    if found:
+    if found and llama_meets_build(found, minimum):
         log(f"llama-server on PATH: {found}")
         return Path(found)
     log("fetching latest llama.cpp (Windows CUDA build, from nightly releases)")
@@ -61,8 +91,10 @@ def step_llama():
         headers={"User-Agent": "eval-e2e"})
     with urllib.request.urlopen(req, timeout=30) as r:
         releases = json.load(r)
-    # prefer self-contained CUDA build (no local toolkit needed), x64
+    # Select an x64 server build before its separate CUDA runtime archive.
     for rel in releases:
+        if not release_meets_build(rel["tag_name"], minimum):
+            continue
         x64 = [a for a in rel["assets"]
                if "bin-win-cuda" in a["name"] and a["name"].endswith("-x64.zip")]
         if not x64:
@@ -77,7 +109,7 @@ def step_llama():
         asset = x64[-1]
         break
     else:
-        raise SystemExit("no Windows CUDA build found in recent llama.cpp releases")
+        raise SystemExit(f"no Windows CUDA build >= b{minimum} found in recent llama.cpp releases")
     log(f"  {rel['tag_name']} -> {asset['name']}")
     url = asset["browser_download_url"]
     log(f"downloading: {url}")
@@ -92,11 +124,20 @@ def step_llama():
             print(f"\r    {done/1e6:.0f}/{total/1e6:.0f} MB", end="", flush=True)
     print()
     log("extracting")
-    zipfile.ZipFile(z).extractall(BIN)
+    dest = BIN / rel["tag_name"]
+    with zipfile.ZipFile(z) as archive:
+        archive.extractall(dest)
     z.unlink()
-    exe = next(BIN.rglob("llama-server.exe"), None)
+    runtime = cuda_runtime_asset(rel, asset)
+    if runtime:
+        z = dest / runtime["name"]
+        download_bundle(runtime, z)
+        with zipfile.ZipFile(z) as archive:
+            archive.extractall(dest)
+        z.unlink()
+    exe = next(dest.rglob("llama-server.exe"), None)
     if not exe:
-        raise SystemExit(f"llama-server.exe not found under {BIN}")
+        raise SystemExit(f"llama-server.exe not found under {dest}")
     log(f"  llama-server: {exe.relative_to(HERE)}")
     return exe
 
@@ -323,14 +364,17 @@ def step_judge(cfg, exe):
     return proc
 
 
-def main():
+def main(*, download_only=False):
     t0 = time.time()
     cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
     step_deps()
     step_models(cfg)
+    if download_only:
+        log("model weights ready; no servers started or benchmarks run")
+        return
     # The judge stays on Ollama. Every candidate is llama-server, so the
     # binary is required either way.
-    exe = step_llama()
+    exe = step_llama(cfg.get("server", {}).get("min_llama_build", 0))
     ollama = bool((cfg.get("ollama") or {}).get("base_url"))
     if ollama:
         step_ollama(cfg)
@@ -376,4 +420,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Run the local model benchmark")
+    parser.add_argument("--download-only", action="store_true",
+                        help="resolve and cache model weights without starting servers or running evaluations")
+    main(download_only=parser.parse_args().download_only)

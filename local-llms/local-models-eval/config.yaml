@@ -33,10 +33,38 @@ models:
   include: Qwen4-35B-A3B-Q3_K_M.gguf
   gguf: C:/Users/folkol/.cache/huggingface/hub/models--bartowski--Qwen4-35B-A3B-GGUF/snapshots/beca70cfdea28322e3ed11e224848936fb0ccfc6/Qwen4-35B-A3B-Q3_K_M.gguf
   runner: llama_server
+- name: nemotron-labs-cascade-3-30b-a3b
+  repo: Jpluethe/Nemotron-Labs-Cascade-3-30B-A3B-GGUF
+  include: cascade-3-Q4_K_M.gguf
+  runner: llama_server
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--Jpluethe--Nemotron-Labs-Cascade-3-30B-A3B-GGUF/snapshots/9f05e941b64ea074ffef4bc4db71739ec5228a4d/cascade-3-Q4_K_M.gguf
+- name: minicpm5-15b-a2.5b
+  repo: openbmb/MiniCPM5-15B-A2.5B-GGUF
+  include: MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+  runner: llama_server
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--openbmb--MiniCPM5-15B-A2.5B-GGUF/snapshots/b88a7997e986940c7c55bb6f584ff73d2322ae66/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+- name: muse-glimmer-1.5-30b
+  repo: meta-models/Muse-Glimmer-1.5-30B-GGUF
+  include: Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+  runner: llama_server
+  thinking_off: false
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--meta-models--Muse-Glimmer-1.5-30B-GGUF/snapshots/916bf4e6737f6e99751310a7d4c569f21da516aa/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+- name: nanbeige4.3-3b
+  repo: Nanbeige/Nanbeige4.3-3B-GGUF
+  include: Nanbeige4.3-3B-Q4_K_M.gguf
+  runner: llama_server
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--Nanbeige--Nanbeige4.3-3B-GGUF/snapshots/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf
+- name: mistral-5-nano-95b-a7b
+  repo: unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF
+  include: NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf
+  runner: llama_server
+  thinking_off: false
+  gguf: C:/Users/folkol/.cache/huggingface/hub/models--unsloth--NemoChonk-Nano-95B-A7B-Preview-GGUF/snapshots/230bd63684ec5070de38c6feecec8ce2767de429/NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf
 judge:
   base_url: http://localhost:11434/v1
   model: qwen3.8:latest
 server:
+  min_llama_build: 13604
   ctx: 16384
   threads: 12
   port_base: 8090
