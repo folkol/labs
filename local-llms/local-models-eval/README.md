@@ -9,7 +9,7 @@ Speed, quality, and context limits for 11 local models against a Qwen3.8-27B bas
 - **Ollama softened Qwen’s Windows cliff, but didn’t eliminate the decode penalty.** At 32K requested occupancy, increasing the maximum from 128K to 256K took Qwen from **5.5 to 355 s** on llama-server, versus **8.5 to 11.2 s** on Ollama. Ollama’s decode rate still fell from **68.7 to 6.1 tok/s**. Ornith’s direct llama-server latency barely moved in the same comparison (**1.5 to 1.6 s**).
 - **Thinking off was the better default for these short evals at a fixed budget.** Across nine models tested in both modes, average HumanEval was **97% off, 88% low, and 86% high**. Only **5 of 720** thinking-off answers hit the 2,048-token cap, versus **98** at low and **110** at high. That’s not a verdict against reasoning: retest with more output headroom before generalizing.
 
-**Next run:** record the first clearly impractical cell, then leave the rest of that row unmeasured. Use the saved time for real long-context quality tasks and a reasoning-budget sweep.
+**[Agent tests](#agent-tests):** Seven models, including Ornith, Qwen4 and Qwen3.8, passed all five checks. All 11 solved the tool chain and recovered from a failed test. Seven of the eight failures hit the output cap; Nemotron passed the public repository test but exceeded the tool-call budget. These small problems check basic capability, not which model is best at sustained repository work.
 
 **Muse Glimmer:** I’d use `low`. The edit took 0.9 s instead of 2.0 s and no external score improved at `high`. The [separate context grid](context-grid-results/windows/llama/muse-glimmer-1.5-30b-next-turn-grid.png) measured 83.9 tok/s at 32K occupied and 69.5 tok/s at 240K, both at 256K maximum. That grid requested `none`, not a verified `low` setting.
 
@@ -72,6 +72,29 @@ Percent correct, **off / low / high**. For Glimmer and Mistral Nano, only **low 
 | muse-glimmer-1.5-30b | low / high | 95 / 60 | 95 / 90 | 100 / 95 | 95 / 95 |
 | nanbeige4.3-3b | off / low / high | 45 / 45 / 55 | 90 / 80 / 75 | 95 / 80 / 70 | 65 / 70 / 90 |
 | mistral-5-nano-95b-a7b | low / high | 65 / 80 | 85 / 85 | 100 / 100 | 95 / 95 |
+
+### Agent tests
+
+**Smoke tests, not a software engineering ranking.** A pass means the model completed one small task within the call and token limits. Each model gets one `low` attempt, shared across profiles. Times include tools and Docker checks.
+
+- **Tool chain:** make three dependent calls and return the correct team name.
+- **Repository:** fix two Python modules that parse and format comma-separated strings. Pass public and hidden tests.
+- **Recovery:** use a failing test to infer a billing rule, edit the code, rerun and pass hidden checks.
+- **Code 4K / 32K:** find three rules in a synthetic manual and implement the same one-line arithmetic function at both lengths. This tests retrieval, not understanding a large repository. [Scoring details](EVAL-GUIDE.md#agent-tests).
+
+| Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |
+|---|---:|---:|---:|---:|
+| qwen3.8-27b | Pass 3.5s | Pass 7.9s | Pass 8.2s | Pass 4.1s | Pass 14.7s |
+| ornith-1.5-35b-a3b | Pass 1.3s | Pass 3.8s | Pass 5.5s | Pass 1.8s | Pass 4.9s |
+| gemma-4-26b-a4b | Pass 2.1s | Pass 13.2s | Pass 6.2s | **Fail** 10.3s | **Fail** 14.3s |
+| tiel-coder-35b-a3b | Pass 1.4s | Pass 7.0s | Pass 3.8s | Pass 1.5s | Pass 4.4s |
+| inkling-2-mini | Pass 1.7s | Pass 3.5s | Pass 4.3s | Pass 4.3s | Pass 13.6s |
+| qwen4-35b-a3b | Pass 1.5s | Pass 3.8s | Pass 2.8s | Pass 1.6s | Pass 5.3s |
+| nemotron-labs-cascade-3-30b-a3b | Pass 1.5s | **Fail** 13.9s | Pass 3.4s | **Fail** 6.5s | **Fail** 9.5s |
+| minicpm5-15b-a2.5b | Pass 0.9s | Pass 2.9s | Pass 2.7s | **Fail** 5.9s | Pass 9.3s |
+| muse-glimmer-1.5-30b | Pass 3.4s | Pass 6.4s | Pass 5.7s | Pass 3.3s | Pass 10.9s |
+| nanbeige4.3-3b | Pass 1.7s | Pass 6.8s | Pass 5.7s | **Fail** 10.3s | **Fail** 23.1s |
+| mistral-5-nano-95b-a7b | Pass 1.4s | Pass 3.6s | Pass 4.5s | Pass 2.4s | Pass 9.2s |
 
 <!-- /windows-results -->
 

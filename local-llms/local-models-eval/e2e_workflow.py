@@ -201,6 +201,25 @@ class Workflow:
                                      f"Check Docker and the Inspect logs in {logs}, then rerun the same command.")
         return results
 
+    def agents(self):
+        from agent_eval import evaluate, sandbox_image
+
+        image = sandbox_image()
+        scores = {}
+        for model in self.models:
+            name = model['name']
+            inputs = (self.model_identity(model), self.cfg.get('server'), image)
+            path = self.location('agents', inputs, ('agent_eval.py', 'external_evals.py')) / 'scores.json'
+            result = self.cached(path)
+            if result is None:
+                self.log(f'agent tests [low]: {name}')
+                result = evaluate(model, self.cfg, self.exe, image)
+                write_json(path, result)
+            else:
+                self.log(f'cached agent tests: {name}')
+            scores[name] = result
+        return scores
+
     def report(self, effort, rows, off, on, note):
         for row in rows:
             name = row["name"]

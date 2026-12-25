@@ -399,8 +399,11 @@ def run_pipeline(cfg, exe, *, config_path, judge_in_ollama, docker, output_tag="
     profiles = {effort: workflow.local(effort) for effort in PROFILES}
     workflow.judge(profiles, lambda: None if judge_in_ollama else step_judge(cfg, exe))
 
+    agents = workflow.agents()
     off = workflow.external("none", run_external, docker=docker)
     for effort, rows in profiles.items():
+        for row in rows:
+            row['agents_low'] = agents[row['name']]
         on = workflow.external(effort, run_external, docker=docker)
         note = report_note_template or "Windows run, {effort} profile; judge: qwen3.8"
         workflow.report(effort, rows, off, on, note.format(effort=effort))

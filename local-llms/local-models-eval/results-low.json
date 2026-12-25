@@ -253,6 +253,114 @@
         "bus_mbs": 184,
         "active_samples": 85
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.49
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 7.94
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 8.21
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4116
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.13
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32839
+          }
+        ],
+        "detail": "passed",
+        "seconds": 14.67
+      }
     }
   },
   {
@@ -472,6 +580,114 @@
         "sm_pct": 85,
         "bus_mbs": 602,
         "active_samples": 26
+      }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.32
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.77
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 5.54
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4086
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.82
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32809
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.88
       }
     }
   },
@@ -729,6 +945,134 @@
         "bus_mbs": 448,
         "active_samples": 128
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 2.14
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "read_file",
+            "path": "test_app.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 13.15
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 6.22
+      },
+      "code_4k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 4093
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 10.35
+      },
+      "code_32k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 32816
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 14.28
+      }
     }
   },
   {
@@ -948,6 +1292,139 @@
         "sm_pct": 86,
         "bus_mbs": 501,
         "active_samples": 23
+      }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.43
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 7.05
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.78
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4291
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.47
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 33014
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.36
       }
     }
   },
@@ -1169,6 +1646,114 @@
         "bus_mbs": 300,
         "active_samples": 37
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.66
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.51
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.29
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4101
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.26
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32781
+          }
+        ],
+        "detail": "passed",
+        "seconds": 13.62
+      }
     }
   },
   {
@@ -1388,6 +1973,119 @@
         "sm_pct": 88,
         "bus_mbs": 356,
         "active_samples": 34
+      }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.52
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.81
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 2.78
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4098
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.65
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32821
+          }
+        ],
+        "detail": "passed",
+        "seconds": 5.27
       }
     }
   },
@@ -1639,6 +2337,174 @@
         "bus_mbs": 348,
         "active_samples": 72
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.5
+      },
+      "repository": {
+        "passed": false,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "/app.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "read_file",
+            "path": "/parse.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "read_file",
+            "path": "/render.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "test.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "read_file",
+            "path": "tests.py",
+            "result": "Unknown file, invalid arguments or forbidden operation"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected ['jam,tea'], got [' tea, ,Tea, jam ']"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          },
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    fields = [f.strip() for f in s.split(\",\")]\n    return [f for f in fields if f]"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    lowered = [i.lower() for i in items]\n    deduped = list(dict.fromkeys(lowered))\n    return \",\".join(sorted(deduped))"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "call limit or parallel dependent lookup",
+        "seconds": 13.88
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.44
+      },
+      "code_4k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 4092
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 6.52
+      },
+      "code_32k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 32799
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 9.53
+      }
     }
   },
   {
@@ -1877,6 +2743,114 @@
         "bus_mbs": 384,
         "active_samples": 38
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 0.95
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 2.91
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 2.72
+      },
+      "code_4k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 4100
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 5.94
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32771
+          }
+        ],
+        "detail": "passed",
+        "seconds": 9.34
+      }
     }
   },
   {
@@ -2073,6 +3047,114 @@
         "sm_pct": 95,
         "bus_mbs": 178,
         "active_samples": 51
+      }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.36
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 6.38
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 5.67
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4241
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.32
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32912
+          }
+        ],
+        "detail": "passed",
+        "seconds": 10.89
       }
     }
   },
@@ -2324,6 +3406,119 @@
         "bus_mbs": 304,
         "active_samples": 83
       }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.72
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 6.75
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 5.7
+      },
+      "code_4k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 4108
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 10.29
+      },
+      "code_32k": {
+        "passed": false,
+        "trace": [
+          {
+            "prompt_tokens": 32831
+          }
+        ],
+        "detail": "output cap",
+        "seconds": 23.13
+      }
     }
   },
   {
@@ -2514,6 +3709,114 @@
         "sm_pct": 91,
         "bus_mbs": 368,
         "active_samples": 33
+      }
+    },
+    "agents_low": {
+      "tools": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "find_build",
+            "path": null,
+            "result": "build=b891"
+          },
+          {
+            "tool": "get_manifest",
+            "path": null,
+            "result": "failing_component=tile-sync"
+          },
+          {
+            "tool": "get_owner",
+            "path": null,
+            "result": "team=violet-ops"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 1.42
+      },
+      "repository": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "read_file",
+            "path": "app.py",
+            "result": "from parse import parse\nfrom render import render\n\ndef normalize(s):\n    return render(parse(s))\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "parse.py",
+            "result": "def parse(s):\n    return s.split(\",\")\n"
+          },
+          {
+            "tool": "read_file",
+            "path": "render.py",
+            "result": "def render(items):\n    return \",\".join(items)\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "parse.py",
+            "result": "saved"
+          },
+          {
+            "tool": "write_file",
+            "path": "render.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 3.63
+      },
+      "recovery": {
+        "passed": true,
+        "trace": [
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "Expected [0, 20, 22, 28], got [0, 20, 24, 36]"
+          },
+          {
+            "tool": "read_file",
+            "path": "billing.py",
+            "result": "def charge(units):\n    return units * 4\n"
+          },
+          {
+            "tool": "write_file",
+            "path": "billing.py",
+            "result": "saved"
+          },
+          {
+            "tool": "run_tests",
+            "path": null,
+            "result": "PASS"
+          }
+        ],
+        "detail": "passed",
+        "seconds": 4.52
+      },
+      "code_4k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 4104
+          }
+        ],
+        "detail": "passed",
+        "seconds": 2.42
+      },
+      "code_32k": {
+        "passed": true,
+        "trace": [
+          {
+            "prompt_tokens": 32775
+          }
+        ],
+        "detail": "passed",
+        "seconds": 9.24
       }
     }
   }

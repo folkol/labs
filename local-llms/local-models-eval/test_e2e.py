@@ -54,7 +54,7 @@ class E2ETest(unittest.TestCase):
             cfg_path = here / "config-linux.yaml"
             cfg = {"judge": {"gguf": "judge.gguf"}, "models": [{"name": "first", "gguf": "first.gguf"}]}
             for name in ("run_eval.py", "tasks.py", "gpu_watch.py", "official_server.py",
-                         "external_evals.py", "context_grid.py", "first.gguf", "second.gguf"):
+                         "external_evals.py", "agent_eval.py", "context_grid.py", "first.gguf", "second.gguf"):
                 (here / name).touch()
             calls = []
             proc = Mock()
@@ -95,6 +95,8 @@ class E2ETest(unittest.TestCase):
                 patch("e2e_workflow.probe", return_value=None),
                 patch.object(Workflow, "run", side_effect=run),
                 patch.object(external_evals, "run_external", side_effect=external),
+                patch('agent_eval.sandbox_image', return_value='image-id'),
+                patch('agent_eval.evaluate', return_value={'tools': {'passed': True}}) as agents,
             ):
                 def pipeline(**kwargs):
                     e2e.run_pipeline(cfg, "llama-server", config_path=cfg_path, judge_in_ollama=False,
@@ -106,10 +108,12 @@ class E2ETest(unittest.TestCase):
                     ("external", "none", ("first",)), ("external", "low", ("first",)),
                     ("external", "high", ("first",)), ("grid", "first"),
                 ])
+                agents.assert_called_once()
                 judge.assert_called_once()
                 proc.terminate.assert_called_once()
                 calls.clear()
                 pipeline()
+                agents.assert_called_once()
                 self.assertEqual(calls, [("render", "report.py"), ("render", "report.py"),
                                          ("render", "plot-context-grid.py"), ("render", "plot-context-summary.py")])
                 calls.clear()
@@ -123,6 +127,8 @@ class E2ETest(unittest.TestCase):
                 for effort in ("low", "high"):
                     rows = json.loads((here / f"results-linux-{effort}.json").read_text(encoding="utf-8"))
                     self.assertEqual([r["name"] for r in rows], ["first", "second"])
+                    self.assertTrue(rows[1]['agents_low']['tools']['passed'])
+                    self.assertEqual(agents.call_count, 2)
                     self.assertEqual(rows[1]["tasks"]["ifeval"]["score"], 80)
                     self.assertEqual(rows[1]["external_thinking"]["ifeval"]["score"], 90)
                 calls.clear()

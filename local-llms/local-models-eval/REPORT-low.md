@@ -1,6 +1,6 @@
 # Local model eval — candidates vs qwen3.8-27b baseline
 
-*2026-12-24 — Windows run, low profile; judge: qwen3.8*
+*2026-12-24 — Windows run, low profile; judge: qwen3.8; agent tests added 2026-12-25*
 
 [Latest comparisons](README.md#windows-results) · [Hardware, scoring, and tasks](EVAL-GUIDE.md)
 
@@ -61,6 +61,29 @@ Percent correct on 20 samples per benchmark at this profile’s requested effort
 | muse-glimmer-1.5-30b | low | 95 | 95 | 100 | 95 |
 | nanbeige4.3-3b | low | 45 | 80 | 80 | 70 |
 | mistral-5-nano-95b-a7b | low | 65 | 85 | 100 | 95 |
+
+### Agent tests
+
+**Smoke tests, not a software engineering ranking.** A pass means the model completed one small task within the call and token limits. Each model gets one `low` attempt, shared across profiles. Times include tools and Docker checks.
+
+- **Tool chain:** make three dependent calls and return the correct team name.
+- **Repository:** fix two Python modules that parse and format comma-separated strings. Pass public and hidden tests.
+- **Recovery:** use a failing test to infer a billing rule, edit the code, rerun and pass hidden checks.
+- **Code 4K / 32K:** find three rules in a synthetic manual and implement the same one-line arithmetic function at both lengths. This tests retrieval, not understanding a large repository. [Scoring details](EVAL-GUIDE.md#agent-tests).
+
+| Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |
+|---|---:|---:|---:|---:|
+| qwen3.8-27b | Pass 3.5s | Pass 7.9s | Pass 8.2s | Pass 4.1s | Pass 14.7s |
+| ornith-1.5-35b-a3b | Pass 1.3s | Pass 3.8s | Pass 5.5s | Pass 1.8s | Pass 4.9s |
+| gemma-4-26b-a4b | Pass 2.1s | Pass 13.2s | Pass 6.2s | **Fail** 10.3s | **Fail** 14.3s |
+| tiel-coder-35b-a3b | Pass 1.4s | Pass 7.0s | Pass 3.8s | Pass 1.5s | Pass 4.4s |
+| inkling-2-mini | Pass 1.7s | Pass 3.5s | Pass 4.3s | Pass 4.3s | Pass 13.6s |
+| qwen4-35b-a3b | Pass 1.5s | Pass 3.8s | Pass 2.8s | Pass 1.6s | Pass 5.3s |
+| nemotron-labs-cascade-3-30b-a3b | Pass 1.5s | **Fail** 13.9s | Pass 3.4s | **Fail** 6.5s | **Fail** 9.5s |
+| minicpm5-15b-a2.5b | Pass 0.9s | Pass 2.9s | Pass 2.7s | **Fail** 5.9s | Pass 9.3s |
+| muse-glimmer-1.5-30b | Pass 3.4s | Pass 6.4s | Pass 5.7s | Pass 3.3s | Pass 10.9s |
+| nanbeige4.3-3b | Pass 1.7s | Pass 6.8s | Pass 5.7s | **Fail** 10.3s | **Fail** 23.1s |
+| mistral-5-nano-95b-a7b | Pass 1.4s | Pass 3.6s | Pass 4.5s | Pass 2.4s | Pass 9.2s |
 
 ## VRAM
 

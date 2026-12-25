@@ -44,6 +44,30 @@ The VRAM section counts recorded monitor summaries for the 16K suite, including 
 | HumanEval | Implements a Python function from its signature and docstring and passes withheld tests. |
 | MBPP | Solves small Python exercises from English descriptions and supplied assertions (sanitized split, one response per problem). |
 
+## Agent tests
+
+These are small, deterministic smoke tests for local coding agents, not a substitute for SWE-bench or a real repository trial. The suite uses llama-server with a 40,960-token context, requests `low` once per model, and reuses the result in both reports. It does **not** run Pi or give the candidate access to your shell. We request greedy decoding, up to 2,048 output tokens per response, and at most 12 assistant turns and 18 tool calls per interactive task.
+
+| Test | Pass condition |
+|---|---|
+| Tool chain | Use native function calls in three successive turns to look up a build, its manifest and the owning team, passing the returned identifiers forward. Return the exact team name. A guessed answer alone fails. |
+| Repository | Inspect and edit both affected modules in a three-file Python project. Keep the entry point fixed, run the public regression test, and pass private cases for parsing, rendering, and composition. |
+| Recovery | Observe the original failing billing test, infer the missing pricing rule from the failure, edit the implementation, rerun successfully, and pass hidden boundary cases. |
+| Code 4K / 32K | Implement a Python function using three rules at roughly 10%, 50%, and 90% of a synthetic reference manual. Only distractor count changes. Check six inputs including negative and large integers. The server tokenizer sizes each prompt and reported input counts are recorded. |
+
+Each cell is one attempt, not an estimated success rate. Timing excludes server startup but includes tokenization, model calls, tools, and Docker checks. Fast failures are not speed wins. `agents_low` in each profile JSON records the verdict, elapsed seconds, and tool summaries or prompt length. A model failure is a result; a Docker or server error interrupts the stage rather than silently counting as a wrong answer.
+
+Generated Python runs in disposable Linux containers using `python:3.12-bookworm`, without networking or host mounts, as a non-root user with a read-only root filesystem, a temporary working directory and resource limits. The host compares actual outputs against expected values. The test tools accept only the fixture’s file names. Cache keys include the resolved image ID, model, runtime, and agent code.
+
+To run only these tests from Git Bash, with Docker running and weights already present:
+
+```bash
+uv run agent_eval.py --llama .bin/b13638/llama-server.exe \
+  --models ornith-1.5-35b-a3b qwen4-35b-a3b qwen3.8-27b --out agent-results.json
+```
+
+Substitute your installed executable. On Linux, add `--config config-linux.yaml`. Omit `--models` for all configured candidates, or add `--force` to bypass the agent cache. The standalone command writes a separate JSON file; the full workflow also refreshes reports.
+
 ## Run the full suite
 
 ### Windows

@@ -8,7 +8,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from report_tables import EXTERNAL, comparison, low_profiles, memory_notes, unsupported, update_readme
+from report_tables import EXTERNAL, agent_table, comparison, low_profiles, memory_notes, unsupported, update_readme
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results.json"
@@ -187,6 +187,7 @@ def main():
                      for tid in external_tasks]
             lines.append(f"| {r['name']} | {effort} | " + " | ".join(cells) + " |")
 
+    lines += agent_table(loaded)
     lines += memory_notes(loaded)
     if args.update_readme:
         if results_path.name != 'results-high.json':

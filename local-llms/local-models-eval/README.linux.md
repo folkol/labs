@@ -2,7 +2,7 @@
 
 ```sh
 uv run e2e-linux.py --prepare-only  # resolve cached weights and check CUDA; no evals
-uv run e2e-linux.py                 # run or reuse both profiles, external evals, and context grids
+uv run e2e-linux.py                 # both profiles, agent tests, external evals, and context grids
 uv run e2e-linux.py --force         # remeasure instead of using the cache
 ```
 
