@@ -12,6 +12,8 @@ The [current suite](README.md) already includes Qwen4 and several 26–35B MoEs.
 
 ## Keep the comparison fair
 
+Only include general-purpose text, coding, or tool-calling models. For multimodal models, evaluate the text interface only.
+
 - Use one recent Windows CUDA llama-server build for candidates and anchors. Smoke-test at 16,384 context, check that all layers are on GPU and that the run is not paging, and leave speculative decoding off for the first pass. Do not mix CPU/GPU-offloaded results into the headline comparison.
 - The harness sends `reasoning_effort: none` for the thinking-off speed and external tests ([`run_eval.py`](run_eval.py), [`external_evals.py`](external_evals.py)). Verify from responses that it actually disables thinking on each model. Recent [llama-server source](https://github.com/ggml-org/llama.cpp/blob/b13604/tools/server/server-common.cpp) does not pass `none` as a template effort when unsupported, so a response without an HTTP error does not establish that the model honored it. If Muse Glimmer still reasons, label it separately rather than run its low-effort output as thinking-off. For binary-toggle models, do not interpret duplicate low/high runs as distinct effort settings.
 - The current external sample size is 20 per task; five points is one item ([README](README.md)). Expand the paired samples before interpreting close quality scores as wins.

@@ -11,14 +11,69 @@ Speed, quality, and context limits for 11 local models against a Qwen3.8-27B bas
 
 **Next run:** record the first clearly impractical cell, then leave the rest of that row unmeasured. Use the saved time for real long-context quality tasks and a reasoning-budget sweep.
 
-### Muse Glimmer on Windows
+**Muse Glimmer:** I’d use `low`. The edit took 0.9 s instead of 2.0 s and no external score improved at `high`. The [separate context grid](context-grid-results/windows/llama/muse-glimmer-1.5-30b-next-turn-grid.png) measured 83.9 tok/s at 32K occupied and 69.5 tok/s at 240K, both at 256K maximum. That grid requested `none`, not a verified `low` setting.
 
-| Thinking effort | Short edit | IFEval | GSM8K | HumanEval | MBPP |
-|---|---:|---:|---:|---:|---:|
-| `low` | 0.9 s | 95 | 95 | 100 | 95 |
-| `high` | 2.0 s | 60 | 90 | 95 | 95 |
+<!-- windows-results -->
 
-I’d use `low` for this workload: the edit was faster and none of the external scores improved at `high`. Glimmer has no native thinking-off mode, so use `low` as its baseline in no-thinking comparisons and label it `low`, not `off`. The published context grid requested `none`; it did not explicitly set or verify `low` for Glimmer. **That separate llama-server grid did measure decode:** at 256K maximum, Glimmer went from **83.9 tok/s and 6.0 s** at 32K occupied to **69.5 tok/s and 10.7 s** at 240K occupied. See the [Glimmer heatmap](context-grid-results/windows/llama/muse-glimmer-1.5-30b-next-turn-grid.png).
+## Windows results
+
+Pairs are **low / high**; equal values appear once. Qwen3.8 uses `xhigh` for high. A dash means no measurement, not zero.
+
+### Speed
+
+Time to first token (TTFT) and 512-token decode use thinking off in both profiles. Glimmer and Mistral Nano support only the thinking-on edit here. Lower times are better.
+
+| Model | TTFT (ms) | Decode (tok/s) | Edit off (s) | Edit on (s) |
+|---|---:|---:|---:|---:|
+| qwen3.8-27b | 162 / 154 | 83.7 / 83.9 | 0.3 | 0.7 / 1.2 |
+| ornith-1.5-35b-a3b | 85 / 93 | 325.5 / 326.1 | 0.1 | 0.2 |
+| gemma-4-26b-a4b | 113 / 121 | 227.8 / 226.3 | 0.1 | 0.7 |
+| tiel-coder-35b-a3b | 82 / 86 | 284.9 / 280.2 | 0.1 | 0.2 |
+| inkling-2-mini | 160 | 177.0 / 175.3 | 0.4 | 0.4 / 0.6 |
+| qwen4-35b-a3b | 147 / 145 | 197.1 / 193.6 | 0.2 | 0.2 |
+| nemotron-labs-cascade-3-30b-a3b | 155 / 613 | 335.4 / 330.8 | 0.1 | 1.5 / 0.4 |
+| minicpm5-15b-a2.5b | 57 / 67 | 385.4 / 375.5 | 0.0 | 0.1 |
+| muse-glimmer-1.5-30b | — | — | — | 0.9 / 2.0 |
+| nanbeige4.3-3b | 41 / 39 | 247.2 / 243.0 | 0.1 | 0.6 |
+| mistral-5-nano-95b-a7b | — | — | — | 0.4 |
+
+### Local quality
+
+Best of three, 0–100. The last three tasks use an LLM judge.
+
+| Model | JSON | Constraints | Math | Coding | Reasoning | Fix | Summary | Tone | Triage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| qwen3.8-27b | 100 | 100 | 100 | 100 | 100 | 100 | 83 / 67 | 67 | 100 |
+| ornith-1.5-35b-a3b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| gemma-4-26b-a4b | 100 | 0 / 12 | 100 | 50 / 100 | 100 | 100 | 100 / 83 | 67 | 100 |
+| tiel-coder-35b-a3b | 100 | 100 | 100 | 100 | 100 | 100 | 67 / 83 | 100 | 100 |
+| inkling-2-mini | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| qwen4-35b-a3b | 100 | 88 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| nemotron-labs-cascade-3-30b-a3b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| minicpm5-15b-a2.5b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| muse-glimmer-1.5-30b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| nanbeige4.3-3b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 100 | 100 |
+| mistral-5-nano-95b-a7b | 100 | 100 | 100 | 100 | 100 | 100 | 83 | 83 | 100 |
+
+### External benchmarks
+
+Percent correct, **off / low / high**. For Glimmer and Mistral Nano, only **low / high** are available; use `low` as their comparison score. Each benchmark has 20 samples.
+
+| Model | Modes | IFEval | GSM8K | HumanEval | MBPP |
+|---|---|---:|---:|---:|---:|
+| qwen3.8-27b | off / low / high | 90 / 70 / 75 | 95 / 95 / 90 | 100 / 100 / 95 | 95 / 95 / 90 |
+| ornith-1.5-35b-a3b | off / low / high | 80 / 75 / 80 | 90 / 90 / 90 | 100 / 95 / 100 | 95 / 100 / 100 |
+| gemma-4-26b-a4b | off / low / high | 85 / 60 / 60 | 90 / 60 / 60 | 100 / 65 / 75 | 100 / 60 / 65 |
+| tiel-coder-35b-a3b | off / low / high | 80 / 70 / 70 | 85 / 90 / 90 | 95 / 100 / 100 | 95 / 100 / 95 |
+| inkling-2-mini | off / low / high | 85 / 80 / 80 | 95 / 90 / 90 | 100 / 100 / 90 | 95 / 100 / 90 |
+| qwen4-35b-a3b | off / low / high | 80 / 70 / 65 | 95 / 100 / 95 | 90 / 95 / 95 | 95 / 85 / 90 |
+| nemotron-labs-cascade-3-30b-a3b | off / low / high | 60 / 50 / 65 | 85 / 75 / 90 | 95 / 75 / 70 | 85 / 65 / 75 |
+| minicpm5-15b-a2.5b | off / low / high | 95 / 75 / 65 | 85 / 85 / 80 | 100 / 85 / 80 | 95 / 85 / 85 |
+| muse-glimmer-1.5-30b | low / high | 95 / 60 | 95 / 90 | 100 / 95 | 95 / 95 |
+| nanbeige4.3-3b | off / low / high | 45 / 45 / 55 | 90 / 80 / 75 | 95 / 80 / 70 | 65 / 70 / 90 |
+| mistral-5-nano-95b-a7b | low / high | 65 / 80 | 85 / 85 | 100 / 100 | 95 / 95 |
+
+<!-- /windows-results -->
 
 ## Context results at a glance
 

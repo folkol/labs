@@ -18,13 +18,13 @@ The baseline uses the Qwen3.8 GGUF blob in Ollama's store. Inkling 2 Mini uses g
 | Decode speed | Tokens per second on a fixed 512-token generation, with thinking off. “vs baseline” uses Qwen3.8-27B. |
 | Edit turn | Time from request to completion of a short edit. A `*` means at least one of the three runs hit the 8,192-token limit and was omitted from the mean. `0.0` is rounded. |
 | Local score | Best of three thinking-on attempts at the profile's effort. Six tasks use deterministic checks; three use a qwen3.8 rubric (0/1/2 scaled to 0–100). The judge also scores the baseline's answers. A quality `*` marks a judged score. |
-| `†` | Thinking-off external score; 20 samples, one answer per sample. IFEval uses strict prompt-level accuracy. Thinking-on results are in their own section. |
+| `†` / `‡` | External scores: `†` is thinking off; `‡ (low)` uses measured low effort where off is unsupported. Both Windows comparison matrices use this fallback. The profile-specific table shows the actual requested effort. Each benchmark uses 20 samples; IFEval uses strict prompt-level accuracy. |
 | `!` | The GPU monitor flagged possible paging: after the first three seconds, most busy samples had under 40% GPU utilization and over 4 GB/s on the bus. Short trials may be inconclusive. The context grid has separate memory measurements. |
 | `—` | No score or timing: not run, unsupported mode, or no completion within the cap. A skipped grid cell is blank, not a measured failure. |
 
 Qwen3.8 maps the `high` profile to `xhigh`. The configured Ornith and Gemma templates expose thinking on/off but don't necessarily distinguish graded efforts. Glimmer and Mistral Nano have no native thinking-off mode in these configurations; they still get local and external thinking-on results. External requests have a 2,048-token output budget, so a thinking trace can crowd out a scored answer. The current Windows reports include all four external benchmarks; the historical Linux reports only contain the earlier thinking-off IFEval, GSM8K, and HumanEval pass.
 
-The generated “Notes” omit the baseline from the list of top candidates. Prefer the actual tables to fixed recommendation prose. See [older Windows](REPORT.md) and [older Linux](REPORT-linux.md) reports for historical runs.
+The VRAM section counts recorded monitor summaries for the 16K suite, including thinking-on external tests when available. The [long-context measurements](CONTEXT-GRID.md#windows-results) are separate. The Windows workflow refreshes the README tables from both profiles; to refresh them without benchmarking, add `--update-readme` when rendering `results-high.json` with `report.py`. See [older Windows](REPORT.md) and [older Linux](REPORT-linux.md) reports for historical runs.
 
 ## Tasks
 

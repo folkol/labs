@@ -2,23 +2,23 @@
 
 *2026-11-22 — RTX 5090 32 GB, Ollama 0.40.16, 3 runs, best-of-3 per task, 3 LLM-judged (judge: qwen3.8)*
 
-More details on the machine, the marks, and the tasks: [README.md](README.md).
+[Latest comparisons](README.md#windows-results) · [Hardware, scoring, and tasks](EVAL-GUIDE.md)
 
 ## Speed
 
-tok/s is the decode rate with thinking off, over a fixed 512-token generation. Turn time is seconds until the model finishes a short edit, from send until it stops. A star means at least one run hit the token cap and was left out of the mean.
+tok/s is the decode rate with thinking off, over a fixed 512-token generation. Turn time is seconds until the model finishes a short edit, from send until it stops. A star means at least one run hit the token cap and was left out of the mean. A dash means no result (including unsupported thinking-off runs).
 
-| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn medium (s) | vs baseline |
-|---|---|---|---|---|---|---|---|
-| qwen3.8-27b | 1446 | 66.3 | 1.00× (baseline) | 0.3 | 1.00× (baseline) | 1.0 | 1.00× (baseline) |
-| ornith-1.5-35b-a3b | 156 | 201.6 | 3.04× faster | 0.2 | 1.50× faster | 0.3 | 3.33× faster |
-| gemma-4-26b-a4b | 1547 | 129.6 | 1.95× faster | 0.2 | 1.50× faster | 1.2 | 1.20× slower |
-| tiel-coder-35b-a3b | 103 | 211.9 | 3.20× faster | 0.2 | 1.50× faster | 0.3 | 3.33× faster |
-| inkling-2-mini | 235 | 34.3 | 1.93× slower | 2.2 | 7.33× slower | 2.1 | 2.10× slower |
+| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn think (s) | vs baseline | effort |
+|---|---|---|---|---|---|---|---|---|
+| qwen3.8-27b | 1446 | 66.3 | 1.00× (baseline) | 0.3 | 1.00× (baseline) | 1.0 | 1.00× (baseline) | medium |
+| ornith-1.5-35b-a3b | 156 | 201.6 | 3.04× faster | 0.2 | 1.50× faster | 0.3 | 3.33× faster | medium |
+| gemma-4-26b-a4b | 1547 | 129.6 | 1.95× faster | 0.2 | 1.50× faster | 1.2 | 1.20× slower | medium |
+| tiel-coder-35b-a3b | 103 | 211.9 | 3.20× faster | 0.2 | 1.50× faster | 0.3 | 3.33× faster | medium |
+| inkling-2-mini | 235 | 34.3 | 1.93× slower | 2.2 | 7.33× slower | 2.1 | 2.10× slower | medium |
 
 ## Quality (0–100, judged = LLM rubric)
 
-Rows marked † are percent correct on 20 samples of an off-the-shelf task (IFEval, GSM8K, HumanEval), with thinking off. A star is an LLM-judged score. A ! means that trial was paging VRAM.
+External scores are percent correct on 20 samples. † means thinking off. A star marks a judged score; ! flags possible paging in the trial monitor.
 
 | task | qwen3.8-27b | ornith-1.5-35b-a3b | gemma-4-26b-a4b | tiel-coder-35b-a3b | inkling-2-mini |
 |---|---|---|---|---|---|
@@ -37,23 +37,6 @@ Rows marked † are percent correct on 20 samples of an off-the-shelf task (IFEv
 
 ## VRAM
 
-No trial that ran long enough showed the low-GPU, high-bus pattern.
+**16K suite:** The GPU/bus monitor flagged 0 of 46 recorded trial summaries for possible paging. Short trials may have no reading. This check does not cover the context grid.
 
-## Notes
-
-- **json_extract**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **constraints**: ornith-1.5-35b-a3b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **math_word**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **coding**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **reasoning**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **fix_it**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **summarize**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (83)
-- **rewrite_tone**: ornith-1.5-35b-a3b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **triage**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b / inkling-2-mini (100)
-- **ifeval**: gemma-4-26b-a4b / tiel-coder-35b-a3b (90)
-- **gsm8k**: ornith-1.5-35b-a3b / gemma-4-26b-a4b / tiel-coder-35b-a3b (90)
-- **humaneval**: ornith-1.5-35b-a3b / gemma-4-26b-a4b (100)
-
-- **Recommendation**: **ornith-1.5-35b-a3b** — matches the 27B dense baseline on every deterministic task, loses only the two judged writing tasks (83 vs 100), and is 2.35× faster with 8.8× lower TTFT. **tiel-coder-35b-a3b** is a very close second (100 on summarize, 83 on rewrite) and the right pick if code/coding tasks matter most. **gemma-4-26b-a4b** is outclassed: constraint-following 40, and 0 on coding/reasoning (it rambles for 12k chars without committing to an answer).
-
-- **minimax-h3 excluded**: the `unsloth/MiniMax-H3-GGUF` repo is a video-generation model (image-text-to-video, stable-diffusion.cpp), not a text LLM — its GGUFs have zero metadata (`kv_count=0`) and Ollama cannot load them. Its two ~30 GB files under `models/minimax-h3/` are dead weight and can be deleted.
+**Separate [Windows llama-server grid](CONTEXT-GRID.md#windows-results), December 2026:** At 64K occupied, Nanbeige took 8.1 s at 144K maximum and 1,092 s at 160K. At 208K maximum Windows reported 29.6 GiB dedicated and 9.4 GiB shared GPU memory. At 32K occupied, Qwen3.8 went from 5.5 s at 128K maximum to 355 s at 256K. These slowdowns are consistent with memory pressure, not direct measurements of bus traffic.

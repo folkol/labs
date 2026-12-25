@@ -2,7 +2,7 @@ r"""Run speed + quality eval across models, via llama.cpp servers.
 
 Usage:
   python run_eval.py                 # all models in config.yaml
-  python run_eval.py --models minimax-h3 gemma-4-26b-a4b
+  python run_eval.py --models tiel-coder-35b-a3b gemma-4-26b-a4b
   python run_eval.py --no-judge      # skip rubric tasks (deterministic only)
   python run_eval.py --llama C:\tools\llama.cpp\build\bin\llama-server.exe
 """

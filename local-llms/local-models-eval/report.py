@@ -8,13 +8,15 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from report_tables import EXTERNAL, comparison, low_profiles, memory_notes, unsupported, update_readme
+
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results.json"
 TASK_ORDER = ["json_extract", "constraints", "math_word", "coding", "reasoning",
               "fix_it", "summarize", "rewrite_tone", "triage",
-              "ifeval", "gsm8k", "humaneval", "mbpp"]
+              *EXTERNAL]
 JUDGED = {"summarize", "rewrite_tone", "triage"}
-SAMPLED = {"ifeval", "gsm8k", "humaneval", "mbpp"}
+SAMPLED = set(EXTERNAL)
 
 
 def main():
@@ -22,22 +24,22 @@ def main():
     ap.add_argument("--results", default=str(RESULTS))
     ap.add_argument("--out", default=str(HERE / "REPORT.md"))
     ap.add_argument("--note", default=None)
+    ap.add_argument('--date', default=f'{datetime.now():%Y-%m-%d}')
+    ap.add_argument('--update-readme', action='store_true', help='Refresh Windows tables from both profiles')
     args = ap.parse_args()
     results_path = Path(args.results)
     loaded = json.loads(results_path.read_text(encoding="utf-8"))
     rows = [r for r in loaded if r["name"] != "qwen3.8-27b"]  # candidates only
     baseline = next(r for r in loaded if r["name"] == "qwen3.8-27b")
-    note = args.note or (
-        "RTX 5090 32 GB, Ollama 0.40.16, 3 runs, "
-        "best-of-3 per task, 3 LLM-judged (judge: qwen3.8)"
-    )
+    low = low_profiles(results_path, loaded)
+    note = args.note or results_path.stem
 
     lines = [
         "# Local model eval — candidates vs qwen3.8-27b baseline",
         "",
-        f"*{datetime.now():%Y-%m-%d} — {note}*",
+        f"*{args.date} — {note}*",
         "",
-        "More details on the machine, the marks, and the tasks: [README.md](README.md).",
+        "[Latest comparisons](README.md#windows-results) · [Hardware, scoring, and tasks](EVAL-GUIDE.md)",
         "",
         "## Speed",
         "",
@@ -135,21 +137,24 @@ def main():
     lines += ["", "## Quality (0–100, judged = LLM rubric)", ""]
     if sample_n:
         lines += [
-            f"Rows marked † are percent correct on {sample_n} samples of an off-the-shelf "
-            "task (IFEval, GSM8K, HumanEval, or MBPP), with thinking off. A star is an LLM-judged score. "
-            "A ! means that trial was paging VRAM.",
+            f"External scores are percent correct on {sample_n} samples. † means thinking off. "
+            "A star marks a judged score; ! flags possible paging in the trial monitor.",
             "",
         ]
-    if any((r["tasks"].get(tid, {}).get("details") or {}).get("reasoning_effort") in ("low", "high")
-           for r in [baseline] + rows for tid in SAMPLED):
-        lines += ["Scores marked ‡ requested thinking on; `low` or `high` is shown beside the score.", ""]
+    if any((comparison(r, tid, low)[0].get('details') or {}).get('reasoning_effort')
+           for r in loaded for tid in SAMPLED):
+        lines += ['‡ marks thinking on at the indicated effort. For models without an off mode, '
+                  'both comparison matrices use the measured `low` score. See below for the profile-specific scores.', '']
+    elif any(unsupported(r['tasks'].get(t, {})) for r in loaded for t in SAMPLED):
+        lines += ['Glimmer and Mistral Nano lack an off mode. This Linux run did not measure their '
+                  'thinking-on external scores; see the [separate Windows measurements](README.md#external-benchmarks).', '']
     header = "| task | " + " | ".join(r["name"] for r in [baseline] + rows) + " |"
     lines += [header, "|---" * (len(rows) + 2) + "|"]
     for tid in TASK_ORDER:
         cells = []
         present = False
         for r in [baseline] + rows:
-            td = r["tasks"].get(tid, {})
+            td, monitor = comparison(r, tid, low)
             v = td.get("score")
             if v is None and tid not in r["tasks"]:
                 cells.append("—")
@@ -158,9 +163,9 @@ def main():
             mark = "*" if tid in JUDGED else ("†" if tid in SAMPLED else "")
             if tid in SAMPLED:
                 effort = (td.get("details") or {}).get("reasoning_effort")
-                if effort in ("low", "high"):
+                if effort and effort != 'none':
                     mark = f"‡ ({effort})"
-            if (r.get("vram") or {}).get(tid, {}).get("spill"):
+            if monitor.get('spill'):
                 mark += "!"
             cells.append(f"{v}{mark}" if v is not None else "—")
         if present or tid not in SAMPLED:
@@ -171,7 +176,7 @@ def main():
         external_tasks = [tid for tid in TASK_ORDER if any(tid in r["external_thinking"] for r in thinking_rows)]
         names = {"ifeval": "IFEval (strict)", "gsm8k": "GSM8K", "humaneval": "HumanEval", "mbpp": "MBPP"}
         lines += ["", "## External benchmarks with thinking on", "",
-                  "Scores are percent correct on 20 samples per benchmark. These are separate from the thinking-off scores above.",
+                  f"Percent correct on {sample_n} samples per benchmark at this profile’s requested effort.",
                   "", "| Model | Requested effort | " + " | ".join(names[tid] for tid in external_tasks) + " |",
                   "|---" * (len(external_tasks) + 2) + "|"]
         for r in thinking_rows:
@@ -182,59 +187,11 @@ def main():
                      for tid in external_tasks]
             lines.append(f"| {r['name']} | {effort} | " + " | ".join(cells) + " |")
 
-    spills = []
-    for r in [baseline] + rows:
-        for label, info in (r.get("vram") or {}).items():
-            if info.get("spill"):
-                spills.append((r["name"], label, info))
-    if any(r.get("vram") for r in [baseline] + rows):
-        lines += ["", "## VRAM", ""]
-        if spills:
-            lines.append(
-                "These trials kept the bus busy and the GPU idle after the load window, "
-                "so the model was paging weights. A ! on a quality score is the same warning."
-            )
-            lines.append("")
-            for name, label, info in spills:
-                bus = info["bus_mbs"] / 1000
-                lines.append(
-                    f"- **{name} / {label}**: couldn't fit in VRAM "
-                    f"(GPU {info['sm_pct']}%, bus {bus:.1f} GB/s)"
-                )
-        else:
-            lines.append(
-                "No trial that ran long enough showed the low-GPU, high-bus pattern."
-            )
-
-    # best candidate per task
-    lines += ["", "## Notes", ""]
-    best = {}
-    for tid in TASK_ORDER:
-        if tid in SAMPLED and not any(tid in r["tasks"] for r in rows):
-            continue
-        vals = [(r["name"], r["tasks"].get(tid, {}).get("score")) for r in rows]
-        vals = [(n, -1 if s is None else s) for n, s in vals]
-        top = max(s for _, s in vals)
-        winners = [n for n, s in vals if s == top]
-        best[tid] = (winners, top)
-    for tid, (winners, s) in best.items():
-        lines.append(f"- **{tid}**: {' / '.join(winners)} ({s})")
-    lines += [
-        "",
-        "- **Recommendation**: **ornith-1.5-35b-a3b** — matches the 27B dense "
-        "baseline on every deterministic task, loses only the two judged "
-        "writing tasks (83 vs 100), and is 2.35× faster with 8.8× lower TTFT. "
-        "**tiel-coder-35b-a3b** is a very close second (100 on summarize, 83 "
-        "on rewrite) and the right pick if code/coding tasks matter most. "
-        "**gemma-4-26b-a4b** is outclassed: constraint-following 40, and 0 on "
-        "coding/reasoning (it rambles for 12k chars without committing to an answer).",
-        "",
-        "- **minimax-h3 excluded**: the `unsloth/MiniMax-H3-GGUF` repo is a "
-        "video-generation model (image-text-to-video, stable-diffusion.cpp), not a "
-        "text LLM — its GGUFs have zero metadata (`kv_count=0`) and Ollama cannot "
-        "load them. Its two ~30 GB files under `models/minimax-h3/` are dead weight "
-        "and can be deleted.",
-    ]
+    lines += memory_notes(loaded)
+    if args.update_readme:
+        if results_path.name != 'results-high.json':
+            ap.error('--update-readme requires the Windows results-high.json')
+        update_readme(results_path.with_name('README.md'), low, loaded)
     out = Path(args.out)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {out}")

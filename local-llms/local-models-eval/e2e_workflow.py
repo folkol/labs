@@ -212,7 +212,8 @@ class Workflow:
         report = self.root / f"REPORT{self.suffix}-{effort}.md"
         write_json(results, rows)
         self.run(sys.executable, str(self.root / "report.py"), "--results", str(results),
-                 "--out", str(report), "--note", note)
+                 "--out", str(report), "--note", note,
+                 *(["--update-readme"] if self.tag == "windows" and effort == "high" else []))
 
     def grids(self):
         backends = ["llama"]
