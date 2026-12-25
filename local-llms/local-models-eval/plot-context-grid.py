@@ -22,23 +22,31 @@ def load(path):
         return [r for r in csv.DictReader(handle) if r["status"] == "ok"]
 
 
-def matrix(rows, field):
-    xs = sorted({int(r["requested_context"]) for r in rows})
-    ys = sorted({int(r["max_context"]) for r in rows})
+def matrix(rows, field, contexts=None):
+    xs = contexts or sorted({int(r["requested_context"]) for r in rows})
+    ys = contexts or sorted({int(r["max_context"]) for r in rows})
     values = {(int(r["requested_context"]), int(r["max_context"])): float(r[field])
               for r in rows if r.get(field)}
     return xs, ys, [[values.get((x, y), math.nan) for x in xs] for y in ys]
 
 
-def next_turn_plot(rows, output):
+def next_turn_plot(rows, output, contexts=None):
     model = rows[0]["model"]
+    ollama = rows[0]["backend"] == "ollama"
+    vram_field, vram_title = "vram_before_mb", "Reported VRAM before request (MiB)"
+    if ollama:
+        vram_field, vram_title = "vram_after_mb", "GPU VRAM after request (MiB)"
+        if all(row.get("ollama_size_vram_bytes") for row in rows):
+            vram_field, vram_title = "vram_mib", "Ollama model VRAM (MiB)"
+            for row in rows:
+                row[vram_field] = float(row["ollama_size_vram_bytes"]) / 2**20
     metrics = [("decode_tps", "Next-turn decode (tok/s)", "viridis"),
                ("elapsed_s", "End-to-end next-turn latency (s)", "magma_r"),
-               ("vram_before_mb", "Process VRAM before request (MiB)", "cividis")]
+               (vram_field, vram_title, "cividis")]
     fig, axes = plt.subplots(1, 3, figsize=(20, 8))
     for ax, (field, title, cmap) in zip(axes, metrics):
-        xs, ys, data = matrix(rows, field)
-        image = ax.imshow(data, origin="lower", aspect="auto", cmap=cmap)
+        xs, ys, data = matrix(rows, field, contexts)
+        image = ax.imshow(data, origin="lower", aspect="auto", cmap=cmap, interpolation="nearest")
         ax.set_title(title)
         ax.set_xlabel("Occupied context (synthetic history)")
         ax.set_xticks(range(len(xs)), [klabel(x) for x in xs], rotation=60, ha="right", fontsize=8)
@@ -48,9 +56,9 @@ def next_turn_plot(rows, output):
     raw = [int(r["raw_prompt_tokens"]) for r in rows if r.get("raw_prompt_tokens")]
     api = [int(r["prompt_tokens"]) for r in rows if r.get("prompt_tokens")]
     fig.suptitle(f"{model}: next-turn context grid", fontsize=17, y=.975)
-    fig.text(.5, .935,
-             f"Synthetic history: {min(raw):,}–{max(raw):,} tokens. llama.cpp reported "
-             f"{min(api):,}–{max(api):,} newly evaluated/cached-prefix prompt tokens.",
+    history = f"Synthetic history: {min(raw):,}–{max(raw):,} tokens." if raw else "History occupancy is estimated."
+    reported = f" API reported {min(api):,}–{max(api):,} prompt tokens." if api else ""
+    fig.text(.5, .935, history + reported + " Blank cells have no measurement.",
              ha="center", va="top", fontsize=10)
     fig.subplots_adjust(left=.06, right=.985, bottom=.16, top=.84, wspace=.28)
     fig.savefig(output, dpi=180)
@@ -103,13 +111,19 @@ def main():
     parser.add_argument("csv", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--legacy-allocated", action="store_true")
+    parser.add_argument("--full-sweep", action="store_true",
+                        help="show the full 16K–256K axes, leaving unmeasured cells blank")
     args = parser.parse_args()
     rows = load(args.csv)
     if not rows:
         raise SystemExit("no successful rows")
     suffix = "-allocated-context.png" if args.legacy_allocated else "-next-turn-grid.png"
     output = args.output or args.csv.with_name(args.csv.stem + suffix)
-    (allocated_plot if args.legacy_allocated else next_turn_plot)(rows, output)
+    if args.legacy_allocated:
+        allocated_plot(rows, output)
+    else:
+        contexts = list(range(16384, 262145, 16384)) if args.full_sweep else None
+        next_turn_plot(rows, output, contexts)
 
 
 if __name__ == "__main__":

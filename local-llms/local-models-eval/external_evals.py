@@ -65,6 +65,8 @@ def main(argv=None):
     ap.add_argument("--config", default=str(CFG))
     ap.add_argument("--models", nargs="*", help="subset of model names in config.yaml")
     ap.add_argument("--limit", type=int, default=20, help="samples per task (default 20)")
+    ap.add_argument("--reasoning-effort", default="none", choices=("none", "low", "high"),
+                    help="thinking mode (default: none); use a separate results copy for low/high")
     ap.add_argument("--skip-humaneval", action="store_true")
     ap.add_argument("--mbpp", action="store_true", help="also run single-turn MBPP (requires Docker sandbox)")
     ap.add_argument("--sandbox", default="local", help="coding sandbox: local or docker (MBPP requires docker)")
@@ -75,6 +77,8 @@ def main(argv=None):
     ap.add_argument("--rescore", action="store_true",
                     help="fill the results json from logs, without running models")
     args = ap.parse_args(argv)
+    if args.reasoning_effort != "none" and (not args.out or args.rescore):
+        ap.error("thinking-on runs require an explicit --out and cannot use --rescore")
     CFG = Path(args.config)
     LOGS = Path(args.logs)
     outputs = args.out or [HARNESS_RESULTS]
@@ -105,7 +109,7 @@ def main(argv=None):
     rows = []
     for m in models:
         print(f"\n=== {m['name']} ===", flush=True)
-        row = eval_model(m, cfg, tasks, args)
+        row = eval_model(m, cfg, tasks, args, reasoning_effort=args.reasoning_effort)
         rows.append(row)
         for path in outputs:
             merge_into_harness(path, args.limit, [row])
@@ -130,8 +134,8 @@ def load_tasks(include_humaneval, sandbox, include_mbpp=False):
     return tasks
 
 
-def eval_model(m, cfg, tasks, args):
-    if not m.get("thinking_off", True):
+def eval_model(m, cfg, tasks, args, *, reasoning_effort="none"):
+    if reasoning_effort == "none" and not m.get("thinking_off", True):
         reason = "thinking-off evaluation is not supported by this configuration"
         print(f"  skipped: {reason}", flush=True)
         return {"name": m["name"], "tasks": {
@@ -140,6 +144,8 @@ def eval_model(m, cfg, tasks, args):
 
     from inspect_ai import eval as inspect_eval
 
+    if reasoning_effort != "none":
+        reasoning_effort = m.get("reasoning_effort_map", {}).get(reasoning_effort, reasoning_effort)
     proc = None
     try:
         unload_ollama(cfg)
@@ -148,7 +154,7 @@ def eval_model(m, cfg, tasks, args):
             proc, base_url, model_id = start_official(m, cfg)
         elif is_llama_server(m):
             exe = args.llama or find_llama(cfg.get("server", {}).get("min_llama_build", 0))
-            proc, base_url, model_id = start_llama(exe, m, cfg)
+            proc, base_url, model_id = start_llama(exe, m, cfg, reasoning_effort=reasoning_effort)
         else:
             base_url = (m.get("base_url") or cfg["ollama"]["base_url"]).rstrip("/")
             model_id = m.get("id") or m.get("ollama_name") or m["name"]
@@ -164,7 +170,7 @@ def eval_model(m, cfg, tasks, args):
                             task,
                             model=f"openai/{model_id}",
                             model_base_url=base_url,
-                            reasoning_effort="none",
+                            reasoning_effort=reasoning_effort,
                             temperature=0,
                             max_tokens=2048,
                             max_connections=1,
@@ -187,7 +193,8 @@ def eval_model(m, cfg, tasks, args):
                     line += f"  {warning_text(info)}"
                 print(line, flush=True)
             vram = gpu.results
-        return {"name": m["name"], "model_id": model_id, "tasks": scores, "vram": vram}
+        return {"name": m["name"], "model_id": model_id, "tasks": scores, "vram": vram,
+                "reasoning_effort": reasoning_effort}
     finally:
         if proc:
             stop_server(proc)
@@ -206,6 +213,12 @@ def score_of(logs, task_name):
         return {"accuracy": None, "error": str(err or status), "metric": None}
     want = METRIC_FOR.get(task_name, "accuracy")
     results = getattr(log, "results", None)
+    if task_name in ("humaneval", "mbpp"):
+        total = getattr(results, "total_samples", 0)
+        completed = getattr(results, "completed_samples", 0)
+        if total and completed < total:
+            return {"accuracy": None, "error": f"only {completed}/{total} samples completed; see the Inspect log",
+                    "metric": None}
     scores = getattr(results, "scores", None) or []
     for score in scores:
         metrics = getattr(score, "metrics", {}) or {}
@@ -271,7 +284,7 @@ def find_llama(minimum=0):
     raise SystemExit(f"llama-server >= b{minimum} not found on PATH or under .bin/")
 
 
-def start_llama(exe, m, cfg):
+def start_llama(exe, m, cfg, *, reasoning_effort="none"):
     gguf = Path(m["gguf"])
     if not gguf.is_absolute():
         gguf = HERE / gguf
@@ -283,7 +296,7 @@ def start_llama(exe, m, cfg):
     proc = subprocess.Popen(
         [exe, "-m", str(gguf), "-ngl", "99", "-c", str(server.get("ctx", 16384)),
          "-t", str(server.get("threads", 12)), "--port", str(LLAMA_PORT),
-         "--no-webui", "--reasoning-effort", "none"],
+         "--no-webui", "--reasoning-effort", reasoning_effort],
         stdout=logf, stderr=subprocess.STDOUT,
     )
     base_url = f"http://127.0.0.1:{LLAMA_PORT}/v1"
@@ -352,9 +365,12 @@ def merge_into_harness(path, limit, rows):
             continue
         for task_name, info in row["tasks"].items():
             acc = info.get("accuracy")
+            details = {"samples": limit, "error": info.get("error")}
+            if row.get("reasoning_effort", "none") != "none":
+                details["reasoning_effort"] = row["reasoning_effort"]
             target.setdefault("tasks", {})[task_name] = {
                 "score": None if acc is None else round(acc * 100),
-                "details": {"samples": limit, "error": info.get("error")},
+                "details": details,
             }
         if row.get("vram"):
             target.setdefault("vram", {}).update(row["vram"])

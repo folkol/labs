@@ -176,7 +176,7 @@ def resolve_models(cfg, disks, *, mount_missing=None):
         log(f"{model['name']}: {path} ({path.stat().st_size/1e9:.1f} GB)")
 
 
-def main(*, prepare_only=False, list_models=False, serve=None, ctx=None, port=8090, alias=None):
+def main(*, prepare_only=False, list_models=False, serve=None, ctx=None, port=8090, alias=None, force=False):
     cfg = yaml.safe_load(SRC_CFG.read_text(encoding="utf-8"))
     if list_models:
         for model in cfg["models"]:
@@ -189,6 +189,7 @@ def main(*, prepare_only=False, list_models=False, serve=None, ctx=None, port=80
         if selected is None:
             raise SystemExit(f"Unknown model {serve!r}; use --list-models to see configured names.")
         cfg["models"] = [selected]
+    docker = None if prepare_only or serve is not None else e2e.require_coding_sandbox()
     if shutil.which("nvidia-smi") is None:
         raise SystemExit("nvidia-smi is not on PATH. The 5090 driver is not available in this boot.")
     resolve_models(cfg, windows_disks(), mount_missing=lambda: windows_disks(mount_missing=True))
@@ -216,7 +217,7 @@ def main(*, prepare_only=False, list_models=False, serve=None, ctx=None, port=80
         return
 
     backend = "Ollama" if ollama else "llama-server"
-    e2e.run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama, output_tag="linux",
+    e2e.run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama, docker=docker, output_tag="linux", force=force,
                      report_note_template="Linux run, {effort} profile; judge: qwen3.8 via " + backend)
 
 
@@ -227,6 +228,7 @@ if __name__ == "__main__":
                       help="resolve weights, verify CUDA, and write config without running benchmarks")
     mode.add_argument("--list-models", action="store_true", help="list model names from config.yaml")
     mode.add_argument("--serve", metavar="MODEL", help="serve one configured model without running benchmarks")
+    parser.add_argument("--force", action="store_true", help="rerun benchmarks instead of using cached results")
     parser.add_argument("--ctx", type=int, help="serve context size (default: server.ctx from config.yaml)")
     parser.add_argument("--port", type=int, default=8090, help="serve port (default: 8090)")
     parser.add_argument("--alias", help="serve API model alias (default: configured model name)")

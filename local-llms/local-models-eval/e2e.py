@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["huggingface_hub", "requests", "pyyaml"]
 # ///
-"""End-to-end eval: deps -> llama.cpp -> model weights -> run -> judge -> external -> report.
+"""End-to-end eval: setup -> local and external evals -> reports -> context grids and plots.
 
 Usage:  uv run e2e.py [--download-only]  (deps auto-installed by uv)
 Requires: Python 3.10+, NVIDIA GPU + CUDA 12 runtime.
@@ -364,56 +364,52 @@ def step_judge(cfg, exe):
     return proc
 
 
-def run_pipeline(cfg, exe, *, config_path, judge_in_ollama, output_tag="", report_note_template=None):
-    """Run the same profiles, judge pass, external benchmarks and reports on either OS."""
-    t0 = time.time()
-    common = ["--config", str(config_path), "--llama", str(exe)]
-    suffix = f"-{output_tag}" if output_tag else ""
-    profiles = {effort: HERE / f"results{suffix}-{effort}.json" for effort in ("low", "high")}
+def require_coding_sandbox():
+    """Check the Docker setup before spending time on model preparation or evals."""
+    from e2e_workflow import probe
 
-    def py(*args):
-        subprocess.run([sys.executable, "run_eval.py", *common, *args], cwd=HERE, check=True)
+    prefix = "HumanEval and MBPP require Docker with Linux containers."
+    setup = ("Install or start Docker Desktop (WSL 2 backend, Linux containers), then reopen your terminal."
+             if sys.platform == "win32" else
+             "Install Docker Engine and the Compose v2 plugin, start the daemon, and grant this user access.")
+    if not shutil.which("docker"):
+        raise SystemExit(f"{prefix} 'docker' was not found on PATH. {setup}")
+    engine = probe(["docker", "info", "--format", "{{.OSType}}/{{.ServerVersion}}"])
+    if not engine:
+        raise SystemExit(f"{prefix} The daemon is not reachable. {setup} Run `docker info` for details.")
+    if not engine.startswith("linux/"):
+        raise SystemExit(f"{prefix} The current Docker engine reports {engine!r}. {setup}")
+    compose = probe(["docker", "compose", "version"])
+    if not compose:
+        raise SystemExit(f"{prefix} `docker compose version` failed. {setup}")
+    return engine, compose
 
-    for effort, results in profiles.items():
-        log(f"phase 1 [{effort}]: speed + local tasks (all candidates)")
-        py("--no-judge", "--effort-profile", effort, "--out", str(results))
 
-    proc = None if judge_in_ollama else step_judge(cfg, exe)
-    try:
-        for effort, results in profiles.items():
-            log(f"phase 2 [{effort}]: judging rubric tasks (judge in VRAM alone)")
-            py("--judge-only", "--out", str(results))
-    finally:
-        if proc:
-            proc.terminate()
-            try:
-                proc.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-
-    log("phase 3: IFEval, GSM8K, HumanEval (20 samples each, shared by both profiles)")
+def run_pipeline(cfg, exe, *, config_path, judge_in_ollama, docker, output_tag="", report_note_template=None,
+                 force=False):
+    """Run all benchmark stages with the same cache and report policy on both OSes."""
+    from e2e_workflow import PROFILES, Workflow
     from external_evals import run_external
-    external_args = common.copy()
-    if output_tag:
-        external_args.extend(["--logs", str(HERE / f"external_logs_{output_tag}")])
-    for results in profiles.values():
-        external_args.extend(["--out", str(results)])
-    run_external(external_args)
 
-    reports = []
-    for effort, results in profiles.items():
-        report = HERE / f"REPORT{suffix}-{effort}.md"
-        reports.append(report.name)
-        log(f"writing {report.name}")
-        cmd = [sys.executable, str(HERE / "report.py"), "--results", str(results), "--out", str(report)]
-        if report_note_template:
-            cmd.extend(["--note", report_note_template.format(effort=effort)])
-        subprocess.run(cmd, cwd=HERE, check=True)
+    t0 = time.time()
+    tag = output_tag or "windows"
+    tags = {t["name"]: t for t in ollama_tags(cfg) if t.get("name")}
+    workflow = Workflow(HERE, cfg, config_path, exe, tag, force=force, log=log,
+                        ollama_tags=tags, ollama_url=ollama_api_base(cfg))
+    profiles = {effort: workflow.local(effort) for effort in PROFILES}
+    workflow.judge(profiles, lambda: None if judge_in_ollama else step_judge(cfg, exe))
 
-    log(f"done in {(time.time()-t0)/60:.0f} min — see {' and '.join(reports)}")
+    off = workflow.external("none", run_external, docker=docker)
+    for effort, rows in profiles.items():
+        on = workflow.external(effort, run_external, docker=docker)
+        note = report_note_template or "Windows run, {effort} profile; judge: qwen3.8"
+        workflow.report(effort, rows, off, on, note.format(effort=effort))
+    workflow.grids()
+    log(f"done in {(time.time()-t0)/60:.0f} min — see REPORT{workflow.suffix}-{{low,high}}.md")
 
 
-def main(*, download_only=False):
+def main(*, download_only=False, force=False):
+    docker = None if download_only else require_coding_sandbox()
     cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
     step_deps()
     step_models(cfg)
@@ -428,11 +424,12 @@ def main(*, download_only=False):
         step_ollama(cfg)
     else:
         cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
-    run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama)
+    run_pipeline(cfg, exe, config_path=CFG, judge_in_ollama=ollama, docker=docker, force=force)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run the local model benchmark")
     parser.add_argument("--download-only", action="store_true",
                         help="resolve and cache model weights without starting servers or running evaluations")
-    main(download_only=parser.parse_args().download_only)
+    parser.add_argument("--force", action="store_true", help="rerun benchmarks instead of using cached results")
+    main(**vars(parser.parse_args()))

@@ -2,12 +2,13 @@
 
 ```sh
 uv run e2e-linux.py --prepare-only  # resolve cached weights and check CUDA; no evals
-uv run e2e-linux.py                 # run both profiles
+uv run e2e-linux.py                 # run or reuse both profiles, external evals, and context grids
+uv run e2e-linux.py --force         # remeasure instead of using the cache
 ```
 
-This runs the models in `config.yaml` with the same `low`/`high` profiles as Windows. The December 23 Linux run covers all 11 models; see the [low report](REPORT-linux-low.md) and [high report](REPORT-linux-high.md). Qwen3.8 uses `xhigh` for the high profile. The speed and local tasks run for each profile; the 20-sample IFEval, GSM8K, and HumanEval benchmarks run once and feed both reports.
+This runs the models in `config.yaml` with the same `low`/`high` profiles as Windows. The December 23 Linux run covers all 11 models; see the [low report](REPORT-linux-low.md) and [high report](REPORT-linux-high.md). Qwen3.8 uses `xhigh` for the high profile. The speed and local tasks run for each profile. IFEval, GSM8K, and HumanEval run once with thinking off where supported, and with thinking on at each profile's effort. Both HumanEval and MBPP use Docker. Install and start Docker Engine with Compose v2 and make sure your user can run `docker info` and `docker compose version`. Benchmark mode fails before model preparation if those checks fail; preparation-only and serve modes do not require Docker.
 
-`e2e-linux.py` handles Linux setup, regenerates `config-linux.yaml` from `config.yaml`, and calls the same `run_pipeline()` in `e2e.py` as the Windows entry point. Change benchmark phases or profiles there, not in the Linux adapter. Linux writes `results-linux-{low,high}.json`, `REPORT-linux-{low,high}.md`, and `external_logs_linux/` without overwriting the Windows outputs or the November Linux results.
+`e2e-linux.py` handles Linux setup, regenerates `config-linux.yaml` from `config.yaml`, and calls the same workflow as Windows. Add a model to `config.yaml` (with a GGUF path Linux can resolve) and rerun the same command. Matching results are reused from `.eval-cache/linux/`. Linux rebuilds `results-linux-{low,high}.json` and `REPORT-linux-{low,high}.md`, logs the external runs under `external_logs/e2e-linux/`, and benchmarks the full llama.cpp context grid for each configured GGUF. Grid results and plots go to `context-grid-runs/linux/llama/`, separate from Windows and the historical results.
 
 ## Try a model without benchmarking
 

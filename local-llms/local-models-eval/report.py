@@ -140,6 +140,9 @@ def main():
             "A ! means that trial was paging VRAM.",
             "",
         ]
+    if any((r["tasks"].get(tid, {}).get("details") or {}).get("reasoning_effort") in ("low", "high")
+           for r in [baseline] + rows for tid in SAMPLED):
+        lines += ["Scores marked ‡ requested thinking on; `low` or `high` is shown beside the score.", ""]
     header = "| task | " + " | ".join(r["name"] for r in [baseline] + rows) + " |"
     lines += [header, "|---" * (len(rows) + 2) + "|"]
     for tid in TASK_ORDER:
@@ -153,11 +156,31 @@ def main():
                 continue
             present = True
             mark = "*" if tid in JUDGED else ("†" if tid in SAMPLED else "")
+            if tid in SAMPLED:
+                effort = (td.get("details") or {}).get("reasoning_effort")
+                if effort in ("low", "high"):
+                    mark = f"‡ ({effort})"
             if (r.get("vram") or {}).get(tid, {}).get("spill"):
                 mark += "!"
             cells.append(f"{v}{mark}" if v is not None else "—")
         if present or tid not in SAMPLED:
             lines.append(f"| {tid} | " + " | ".join(cells) + " |")
+
+    thinking_rows = [r for r in [baseline] + rows if r.get("external_thinking")]
+    if thinking_rows:
+        external_tasks = [tid for tid in TASK_ORDER if any(tid in r["external_thinking"] for r in thinking_rows)]
+        names = {"ifeval": "IFEval (strict)", "gsm8k": "GSM8K", "humaneval": "HumanEval", "mbpp": "MBPP"}
+        lines += ["", "## External benchmarks with thinking on", "",
+                  "Scores are percent correct on 20 samples per benchmark. These are separate from the thinking-off scores above.",
+                  "", "| Model | Requested effort | " + " | ".join(names[tid] for tid in external_tasks) + " |",
+                  "|---" * (len(external_tasks) + 2) + "|"]
+        for r in thinking_rows:
+            scores = r["external_thinking"]
+            effort = next((s["details"]["reasoning_effort"] for s in scores.values()
+                           if s.get("details", {}).get("reasoning_effort")), "—")
+            cells = [str(scores[tid]["score"]) if scores.get(tid, {}).get("score") is not None else "—"
+                     for tid in external_tasks]
+            lines.append(f"| {r['name']} | {effort} | " + " | ".join(cells) + " |")
 
     spills = []
     for r in [baseline] + rows:

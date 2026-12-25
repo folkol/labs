@@ -14,7 +14,8 @@ import matplotlib.pyplot as plt
 def load(paths):
     datasets = {}
     for path in paths:
-        rows = [r for r in csv.DictReader(path.open(newline="", encoding="utf-8")) if r["status"] == "ok"]
+        with path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
         if rows:
             datasets[rows[0]["model"]] = rows
     return datasets
@@ -75,26 +76,29 @@ def plot_summary(datasets, output):
     ax.grid(True, alpha=.25)
     ax.legend(fontsize=8)
 
-    # VRAM by configured maximum context, sampled before the first request in each row.
+    # VRAM by maximum context, using the first successful cell at each maximum.
     ax = axes[1, 1]
     for index, (name, rows) in enumerate(datasets.items()):
         points = {}
         for row in rows:
             max_ctx = int(row["max_context"])
-            if row["vram_before_mb"]:
-                points.setdefault(max_ctx, float(row["vram_before_mb"]) / 1024)
+            if row.get("ollama_size_vram_bytes"):
+                points.setdefault(max_ctx, float(row["ollama_size_vram_bytes"]) / 2**30)
+            else:
+                field = "vram_after_mb" if row.get("backend") == "ollama" else "vram_before_mb"
+                if row.get(field):
+                    points.setdefault(max_ctx, float(row[field]) / 1024)
         selected = sorted(points.items())
         ax.plot([k(x) for x, _ in selected], [y for _, y in selected], "o-",
                 label=name, color=colors(index))
     ax.set_title("VRAM allocation vs maximum context")
     ax.set_xlabel("Configured maximum context (K tokens)")
-    ax.set_ylabel("Process VRAM (GiB)")
+    ax.set_ylabel("Reported VRAM (GiB)")
     ax.grid(True, alpha=.25)
     ax.legend(fontsize=8)
 
     fig.suptitle("Next-turn context performance summary", fontsize=18, y=.98)
-    fig.text(.5, .945,
-             "Occupied context causes gradual slowdown; unused maximum allocation is mostly a VRAM cost.",
+    fig.text(.5, .945, "Successful grid cells only; see the feasibility chart for failed cells.",
              ha="center", fontsize=11)
     fig.subplots_adjust(left=.075, right=.97, bottom=.075, top=.89, hspace=.3, wspace=.23)
     fig.savefig(output, dpi=180)
@@ -121,36 +125,43 @@ def plot_relative(datasets, output):
     print(output)
 
 
+def feasibility_matrix(rows, contexts):
+    failed_maximums = set()
+    cells = {}
+    for row in rows:
+        maximum = int(row["max_context"])
+        if row["status"] == "startup_error":
+            failed_maximums.add(maximum)
+        elif row["requested_context"]:
+            key = (maximum, int(row["requested_context"]))
+            cells[key] = max(cells.get(key, 0), int(row["status"] == "ok"))
+    return [[math.nan if occupied + 1024 > maximum else
+             cells.get((maximum, occupied), 0 if maximum in failed_maximums else math.nan)
+             for occupied in contexts] for maximum in contexts]
+
+
 def plot_feasible(datasets, output):
     names = list(datasets)
     contexts = list(range(16384, 262145, 16384))
-    fig, axes = plt.subplots(1, len(names), figsize=(17, 6), squeeze=False)
-    for ax, name in zip(axes[0], names):
-        rows = datasets[name]
-        success = {(int(r["requested_context"]), int(r["max_context"])) for r in rows}
-        data = []
-        for maximum in contexts:
-            line = []
-            max_exists = any(int(r["max_context"]) == maximum for r in rows)
-            for occupied in contexts:
-                if occupied + 1024 > maximum:
-                    line.append(math.nan)
-                elif (occupied, maximum) in success:
-                    line.append(1)
-                elif not max_exists:
-                    line.append(0)
-                else:
-                    line.append(0)
-            data.append(line)
-        cmap = plt.matplotlib.colors.ListedColormap(["#d73027", "#1a9850"])
-        ax.imshow(data, origin="lower", aspect="auto", cmap=cmap, vmin=0, vmax=1)
+    cols = min(4, len(names))
+    height = math.ceil(len(names) / cols)
+    fig, axes = plt.subplots(height, cols, figsize=(4.2 * cols, 3.8 * height + 1), squeeze=False,
+                             layout="constrained")
+    cmap = plt.matplotlib.colors.ListedColormap(["#d73027", "#1a9850"])
+    ticks = range(0, len(contexts), 2)
+    labels = [f"{contexts[i] // 1024}K" for i in ticks]
+    for i, (ax, name) in enumerate(zip(axes.flat, names)):
+        ax.imshow(feasibility_matrix(datasets[name], contexts), origin="lower", aspect="auto",
+                  cmap=cmap, vmin=0, vmax=1, interpolation="nearest")
         ax.set_title(name)
         ax.set_xlabel("Occupied context")
-        ax.set_xticks(range(0, 16, 2), [f"{16*(i+1)}K" for i in range(0, 16, 2)], rotation=45)
-        ax.set_yticks(range(0, 16, 2), [f"{16*(i+1)}K" for i in range(0, 16, 2)])
-    axes[0][0].set_ylabel("Maximum context")
-    fig.suptitle("Feasible context region (green = success, red = unavailable/OOM)", fontsize=16)
-    fig.subplots_adjust(left=.06, right=.98, bottom=.15, top=.86, wspace=.2)
+        if i % cols == 0:
+            ax.set_ylabel("Maximum context")
+        ax.set_xticks(ticks, labels, rotation=45)
+        ax.set_yticks(ticks, labels)
+    for ax in list(axes.flat)[len(names):]:
+        ax.set_visible(False)
+    fig.suptitle("Context grid: green = success, red = recorded error, blank = not measured", fontsize=14)
     fig.savefig(output, dpi=180)
     print(output)
 
@@ -178,8 +189,12 @@ def main():
         raise SystemExit(f"no context-grid CSVs found under {args.input_dir}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     datasets = load(paths)
-    plot_summary(datasets, args.output_dir / "context-grid-summary.png")
-    plot_relative(datasets, args.output_dir / "context-grid-relative-performance.png")
+    if not datasets:
+        raise SystemExit("no recorded grid cells")
+    successful = {name: ok for name, rows in datasets.items() if (ok := [r for r in rows if r["status"] == "ok"])}
+    if successful:
+        plot_summary(successful, args.output_dir / "context-grid-summary.png")
+        plot_relative(successful, args.output_dir / "context-grid-relative-performance.png")
     plot_feasible(datasets, args.output_dir / "context-grid-feasible-region.png")
 
 

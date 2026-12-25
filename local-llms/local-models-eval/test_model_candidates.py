@@ -1,7 +1,7 @@
 import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import e2e
 import external_evals
@@ -69,3 +69,32 @@ class ModelCandidateTest(unittest.TestCase):
         result = external_evals.eval_model(model, {}, [("mbpp", object())], None)
         self.assertIsNone(result["tasks"]["mbpp"]["accuracy"])
         self.assertIn("thinking-off", result["tasks"]["mbpp"]["error"])
+
+    def test_incomplete_coding_eval_cannot_report_a_partial_accuracy(self):
+        log = SimpleNamespace(status="success", results=SimpleNamespace(total_samples=20, completed_samples=19))
+        for task in ("humaneval", "mbpp"):
+            with self.subTest(task=task):
+                result = external_evals.score_of(log, task)
+                self.assertIsNone(result["accuracy"])
+                self.assertIn("19/20 samples completed", result["error"])
+
+    def test_external_thinking_on_runs_thinking_only_model(self):
+        model = {"name": "muse-glimmer-1.5-30b", "runner": "llama_server", "thinking_off": False}
+        args = SimpleNamespace(llama="llama-server", limit=20)
+        proc, base_url, model_id = object(), "http://test/v1", "glimmer"
+        inspect_eval = Mock()
+        with (
+            patch.dict("sys.modules", {"inspect_ai": SimpleNamespace(eval=inspect_eval)}),
+            patch.object(external_evals, "unload_ollama"),
+            patch.object(external_evals, "start_llama", return_value=(proc, base_url, model_id)) as start,
+            patch.object(external_evals, "stop_server"),
+            patch.object(external_evals, "LOGS"),
+            patch.object(external_evals, "GpuWatch") as watch,
+            patch.object(external_evals, "score_of", return_value={"accuracy": 0.8, "error": None}),
+        ):
+            watch.return_value.__enter__.return_value.spilled.return_value = None
+            result = external_evals.eval_model(model, {}, [("gsm8k", object())], args, reasoning_effort="low")
+        start.assert_called_once_with("llama-server", model, {}, reasoning_effort="low")
+        self.assertEqual("low", inspect_eval.call_args.kwargs["reasoning_effort"])
+        self.assertEqual("low", result["reasoning_effort"])
+        self.assertEqual(0.8, result["tasks"]["gsm8k"]["accuracy"])

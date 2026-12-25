@@ -5,3 +5,5 @@ models/*
 external_logs/*
 external_logs_linux/*
 logs/*
+.eval-cache/
+context-grid-runs/

@@ -53,7 +53,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "A city's switch to smart-dimming LEDs cut lighting electricity use by 34% but initially raised nighttime traffic incidents by 9%, a problem traced to three corridors dimmed below standard and resolved by restoring brightness. The city now treats dimming level as a safety parameter rather than a cost lever, while a proposed curfew on night work was not adopted and baseline incidents were already 2% above the prior year before any dimming occurred."
+        "response": "A city's switch to smart-dimming LEDs cut lighting electricity use by 34% but initially raised nighttime traffic incidents by 9%, a spike traced to three arterials dimmed well below standard and resolved once those corridors were brightened. The city now treats dimming level as a safety parameter rather than a cost lever, and a proposed curfew on non-emergency night work was not adopted."
       },
       "rewrite_tone": {
         "score": 67,
@@ -62,7 +62,7 @@
           "no_decoy": 0,
           "tone": 2
         },
-        "response": "Item #A-118, valued at $2,140, has not yet been delivered and is currently in transit. This is the second late delivery this quarter. The delivery fee for this shipment is $50. Please confirm that the item will be delivered by Thursday. If it is not delivered by that date, the entire contract will be cancelled."
+        "response": "Item #A-118, valued at $2,140, has not yet been delivered. This is the second late delivery this quarter. The $50 delivery fee has been paid. Please ensure delivery by Thursday. If the item is not delivered by that date, the entire contract will be cancelled."
       },
       "fix_it": {
         "score": 100,
@@ -78,7 +78,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A\n\nThe passage explicitly states that the incident increase was concentrated on \"three arterials where dimming had been set 40% lower than the city standard\" and that after those corridors were brightened, the rate returned to baseline, which matches Answer A exactly, while \"Main Street\" is never mentioned."
+        "response": "A\n\nThe passage explicitly identifies \"three arterials where dimming had been set 40% lower than the city standard\" as the corridors that saw incident rates return to baseline after being brightened, which matches Answer A exactly, while Answer B invents a street name (\"Main Street\") never mentioned in the passage."
       },
       "ifeval": {
         "score": 90,
@@ -100,11 +100,18 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 158,
-      "tok_per_s_mean": 84.1,
+      "ttft_ms_mean": 162,
+      "tok_per_s_mean": 83.7,
       "turn_no_thinking_low": {
         "seconds_mean": 0.3,
         "tokens_mean": 12,
@@ -113,8 +120,8 @@
       },
       "reasoning_effort": "low",
       "turn_medium": {
-        "seconds_mean": 0.6,
-        "tokens_mean": 36,
+        "seconds_mean": 0.7,
+        "tokens_mean": 44,
         "finished": 3,
         "runs": 3
       }
@@ -122,63 +129,129 @@
     "vram": {
       "tok/s": {
         "spill": false,
-        "sm_pct": 95,
-        "bus_mbs": 166,
+        "sm_pct": 94,
+        "bus_mbs": 118,
         "active_samples": 3
       },
       "constraints": {
         "spill": false,
         "sm_pct": 96,
-        "bus_mbs": 167,
-        "active_samples": 5
+        "bus_mbs": 166,
+        "active_samples": 6
       },
       "math_word": {
         "spill": false,
         "sm_pct": 96,
-        "bus_mbs": 167,
-        "active_samples": 3
+        "bus_mbs": 166,
+        "active_samples": 4
       },
       "coding": {
         "spill": false,
-        "sm_pct": 95,
+        "sm_pct": 96,
         "bus_mbs": 168,
-        "active_samples": 14
+        "active_samples": 18
       },
       "reasoning": {
         "spill": false,
         "sm_pct": 96,
         "bus_mbs": 142,
-        "active_samples": 10
+        "active_samples": 6
       },
       "rewrite_tone": {
         "spill": false,
-        "sm_pct": 95,
-        "bus_mbs": 168,
-        "active_samples": 6
+        "sm_pct": 94,
+        "bus_mbs": 141,
+        "active_samples": 4
       },
       "fix_it": {
         "spill": false,
-        "sm_pct": 95,
+        "sm_pct": 96,
         "bus_mbs": 167,
         "active_samples": 11
       },
       "ifeval": {
         "spill": false,
         "sm_pct": 96,
-        "bus_mbs": 168,
-        "active_samples": 59
+        "bus_mbs": 217,
+        "active_samples": 60
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 95,
+        "bus_mbs": 203,
+        "active_samples": 103
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 95,
+        "bus_mbs": 206,
+        "active_samples": 40
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 93,
+        "bus_mbs": 167,
+        "active_samples": 19
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 70,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 96,
+        "bus_mbs": 198,
+        "active_samples": 168
       },
       "gsm8k": {
         "spill": false,
         "sm_pct": 96,
-        "bus_mbs": 171,
-        "active_samples": 101
+        "bus_mbs": 201,
+        "active_samples": 82
       },
       "humaneval": {
         "spill": false,
         "sm_pct": 96,
-        "bus_mbs": 167,
-        "active_samples": 37
+        "bus_mbs": 187,
+        "active_samples": 97
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 95,
+        "bus_mbs": 184,
+        "active_samples": 85
       }
     }
   },
@@ -236,7 +309,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "After replacing 12% of its streetlights with smart-dimming LEDs\u2014cutting lighting electricity use by 34%\u2014the city saw a 9% rise in nighttime traffic incidents, concentrated on three arterials dimmed 40% below standard; brightening those corridors returned incident rates to baseline, leading the city to treat dimming as a safety parameter rather than a cost lever. A separate proposal for a curfew on non-emergency night work was discussed but not adopted, and citywide nighttime incidents had already been 2% above the prior year before any lights were dimmed."
+        "response": "After replacing 12% of its streetlights with smart-dimming LEDs\u2014cutting lighting electricity use 34% but raising nighttime traffic incidents 9%\u2014the city found the spike was concentrated on three arterials dimmed 40% below standard, and brightening them returned incident rates to baseline. The city now treats dimming level as a safety parameter rather than a cost lever, and separately declined to adopt a proposed curfew on non-emergency night work."
       },
       "rewrite_tone": {
         "score": 100,
@@ -245,7 +318,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "**Subject: Outstanding delivery for ITEM #A-118**\n\nWe have not yet received delivery of ITEM #A-118, for which $2,140 is outstanding. Please note that this is the second late delivery this quarter.\n\nWe would appreciate delivery being completed by Thursday. If it is not received by that date, we will proceed to cancel the entire contract."
+        "response": "Subject: Outstanding Delivery for ITEM #A-118\n\nWe are writing regarding ITEM #A-118, which has not yet been delivered. The order value of $2,140 remains outstanding.\n\nThis is the second late delivery this quarter. Please confirm that delivery will be completed by Thursday. If the item is not delivered by that date, we will need to cancel the entire contract.\n\nWe look forward to resolving this promptly."
       },
       "fix_it": {
         "score": 100,
@@ -261,10 +334,10 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A\n\nThe passage explicitly states that the incident increase was concentrated on three arterials where dimming was set 40% below city standard, and that after those three corridors were brightened, incident rates returned to baseline\u2014directly supporting Answer A, while Main Street is never mentioned."
+        "response": "A\n\nAnswer A is directly supported by the passage, which states the incident increase was concentrated on three arterials dimmed 40% below standard and that brightening them returned incident rates to baseline; Answer B references \"Main Street,\" which is never mentioned in the passage."
       },
       "ifeval": {
-        "score": 85,
+        "score": 80,
         "details": {
           "samples": 20,
           "error": null
@@ -283,11 +356,18 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
       "ttft_ms_mean": 85,
-      "tok_per_s_mean": 326.6,
+      "tok_per_s_mean": 325.5,
       "turn_no_thinking_low": {
         "seconds_mean": 0.1,
         "tokens_mean": 17,
@@ -297,41 +377,101 @@
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.2,
-        "tokens_mean": 50,
+        "tokens_mean": 48,
         "finished": 3,
         "runs": 3
       }
     },
     "vram": {
-      "constraints": {
-        "spill": false,
-        "sm_pct": 84,
-        "bus_mbs": 584,
-        "active_samples": 4
-      },
       "coding": {
         "spill": false,
         "sm_pct": 85,
-        "bus_mbs": 610,
-        "active_samples": 16
+        "bus_mbs": 570,
+        "active_samples": 21
       },
       "ifeval": {
         "spill": false,
-        "sm_pct": 86,
-        "bus_mbs": 606,
+        "sm_pct": 84,
+        "bus_mbs": 581,
         "active_samples": 17
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 86,
-        "bus_mbs": 696,
+        "sm_pct": 82,
+        "bus_mbs": 596,
         "active_samples": 8
       },
       "humaneval": {
         "spill": false,
+        "sm_pct": 83,
+        "bus_mbs": 386,
+        "active_samples": 15
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 86,
+        "bus_mbs": 4,
+        "active_samples": 10
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 75,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 90,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 84,
+        "bus_mbs": 594,
+        "active_samples": 38
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 86,
+        "bus_mbs": 583,
+        "active_samples": 17
+      },
+      "humaneval": {
+        "spill": false,
         "sm_pct": 85,
-        "bus_mbs": 604,
-        "active_samples": 8
+        "bus_mbs": 587,
+        "active_samples": 29
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 85,
+        "bus_mbs": 602,
+        "active_samples": 26
       }
     }
   },
@@ -365,31 +505,31 @@
         "score": 100,
         "details": {
           "answer_present": true,
-          "answer_correct": true
+          "answer_correct": false
         }
       },
       "coding": {
-        "score": 0,
+        "score": 50,
         "details": {
-          "code_present": false,
+          "code_present": true,
           "tests_pass": false
         }
       },
       "reasoning": {
         "score": 100,
         "details": {
-          "answer_present": true,
-          "answer_correct": true
+          "answer_present": false,
+          "answer_correct": false
         }
       },
       "summarize": {
-        "score": 83,
+        "score": 100,
         "details": {
           "accuracy": 2,
-          "coverage": 1,
+          "coverage": 2,
           "selection": 2
         },
-        "response": "A city's implementation of smart-dimming LEDs reduced electricity use by 34% but caused a temporary increase in traffic incidents due to excessive dimming on three major roads. After adjusting these brightness levels, incident rates returned to baseline, prompting the city to prioritize safety over cost when managing dimming settings."
+        "response": "A city's transition to smart-dimming LEDs reduced electricity use by 34% but initially caused a 9% spike in traffic incidents due to excessive dimming on three major roads. After correcting these brightness levels, incident rates returned to baseline, prompting the city to prioritize safety over cost when setting dimming parameters."
       },
       "rewrite_tone": {
         "score": 67,
@@ -398,7 +538,7 @@
           "no_decoy": 0,
           "tone": 2
         },
-        "response": "Regarding the outstanding delivery of ITEM #A-118, valued at $2,140: this is the second late delivery we have recorded this quarter. Given the $50 delivery fee, we require the item to be delivered no later than Thursday. Please be advised that failure to meet this deadline will result in the cancellation of our entire contract."
+        "response": "Regarding the undelivered ITEM #A-118, valued at $2,140: this is the second late delivery we have experienced this quarter. Please ensure the item is delivered by Thursday. Failure to meet this deadline will result in the cancellation of our entire contract. We also note that the service fee for this delivery is $50."
       },
       "fix_it": {
         "score": 100,
@@ -414,7 +554,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A. The passage states that the incident rate returned to baseline after brightening the three arterials where dimming was 40% below standard, while Main Street is never mentioned."
+        "response": "A. Answer A directly reflects the information in the passage regarding the three arterials, whereas Answer B mentions a street name not found in the text."
       },
       "ifeval": {
         "score": 85,
@@ -436,11 +576,18 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 115,
-      "tok_per_s_mean": 225.5,
+      "ttft_ms_mean": 113,
+      "tok_per_s_mean": 227.8,
       "turn_no_thinking_low": {
         "seconds_mean": 0.1,
         "tokens_mean": 18,
@@ -450,7 +597,7 @@
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.7,
-        "tokens_mean": 135,
+        "tokens_mean": 141,
         "finished": 3,
         "runs": 3
       }
@@ -459,56 +606,128 @@
       "constraints": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 418,
+        "bus_mbs": 417,
+        "active_samples": 33
+      },
+      "math_word": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 428,
         "active_samples": 33
       },
       "coding": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 419,
-        "active_samples": 33
+        "bus_mbs": 418,
+        "active_samples": 32
       },
       "reasoning": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 414,
-        "active_samples": 15
+        "bus_mbs": 418,
+        "active_samples": 32
       },
       "summarize": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 420,
-        "active_samples": 33
+        "bus_mbs": 414,
+        "active_samples": 9
       },
       "rewrite_tone": {
         "spill": false,
-        "sm_pct": 86,
-        "bus_mbs": 510,
+        "sm_pct": 88,
+        "bus_mbs": 452,
         "active_samples": 4
       },
       "fix_it": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 420,
-        "active_samples": 33
+        "bus_mbs": 416,
+        "active_samples": 22
       },
       "ifeval": {
         "spill": false,
-        "sm_pct": 89,
-        "bus_mbs": 408,
+        "sm_pct": 88,
+        "bus_mbs": 448,
         "active_samples": 24
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 414,
-        "active_samples": 25
+        "sm_pct": 89,
+        "bus_mbs": 439,
+        "active_samples": 24
       },
       "humaneval": {
         "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 408,
+        "active_samples": 20
+      },
+      "mbpp": {
+        "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 437,
-        "active_samples": 13
+        "bus_mbs": 381,
+        "active_samples": 12
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 60,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 60,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 65,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 60,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 89,
+        "bus_mbs": 450,
+        "active_samples": 124
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 89,
+        "bus_mbs": 449,
+        "active_samples": 125
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 89,
+        "bus_mbs": 445,
+        "active_samples": 125
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 89,
+        "bus_mbs": 448,
+        "active_samples": 128
       }
     }
   },
@@ -566,7 +785,7 @@
           "coverage": 2,
           "selection": 0
         },
-        "response": "After replacing 12% of its streetlights with smart-dimming LEDs cut lighting electricity use 34% but raised nighttime traffic incidents 9%, the city found the spike concentrated on three corridors dimmed far below standard; brightening them restored baseline rates, so dimming level is now treated as a safety parameter rather than a cost lever. A separate proposal for a curfew on non-emergency night work was discussed but not adopted."
+        "response": "After dimming 12% of its streetlights cut lighting electricity 34% but raised nighttime traffic incidents 9%\u2014a spike concentrated on three corridors dimmed 40% below standard that vanished once they were brightened\u2014the city now treats dimming level as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents had already been 2% above the prior year before any lights were dimmed."
       },
       "rewrite_tone": {
         "score": 100,
@@ -575,7 +794,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "ITEM #A-118 has not yet been delivered, and the contract value of $2,140 remains outstanding. This is the second late delivery this quarter. Please deliver the item by Thursday. If delivery is not completed by then, we will cancel the entire contract."
+        "response": "ITEM #A-118 has not yet been delivered, and the outstanding balance on this order remains $2,140. This is the second late delivery this quarter. To avoid further delay, we require delivery of ITEM #A-118 by Thursday. If delivery is not completed by that date, we will proceed with cancelling the entire contract."
       },
       "fix_it": {
         "score": 100,
@@ -591,7 +810,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A\n\nThe passage states the incident increase was concentrated on three arterials where dimming had been set 40% lower than the city standard, and after those three corridors were brightened, incident rates returned to baseline\u2014matching Answer A, while Main Street is never mentioned."
+        "response": "A\n\nThe passage states the incident increase was concentrated on three arterials where dimming was set 40% below city standard, and after those three corridors were brightened, incident rates returned to baseline\u2014matching Answer A, while Main Street is never mentioned."
       },
       "ifeval": {
         "score": 80,
@@ -613,11 +832,18 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
       "ttft_ms_mean": 82,
-      "tok_per_s_mean": 280.6,
+      "tok_per_s_mean": 284.9,
       "turn_no_thinking_low": {
         "seconds_mean": 0.1,
         "tokens_mean": 17,
@@ -627,41 +853,101 @@
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.2,
-        "tokens_mean": 29,
+        "tokens_mean": 25,
         "finished": 3,
         "runs": 3
       }
     },
     "vram": {
-      "constraints": {
-        "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 528,
-        "active_samples": 6
-      },
       "coding": {
         "spill": false,
         "sm_pct": 87,
-        "bus_mbs": 504,
-        "active_samples": 10
+        "bus_mbs": 505,
+        "active_samples": 11
       },
       "ifeval": {
         "spill": false,
         "sm_pct": 87,
-        "bus_mbs": 498,
+        "bus_mbs": 506,
         "active_samples": 17
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 502,
+        "sm_pct": 72,
+        "bus_mbs": 708,
         "active_samples": 7
       },
       "humaneval": {
         "spill": false,
+        "sm_pct": 62,
+        "bus_mbs": 501,
+        "active_samples": 16
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 74,
+        "bus_mbs": 7,
+        "active_samples": 8
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 70,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 90,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
         "sm_pct": 87,
-        "bus_mbs": 532,
-        "active_samples": 10
+        "bus_mbs": 509,
+        "active_samples": 41
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 536,
+        "active_samples": 11
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 86,
+        "bus_mbs": 496,
+        "active_samples": 16
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 86,
+        "bus_mbs": 501,
+        "active_samples": 23
       }
     }
   },
@@ -719,7 +1005,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "After 12% of streetlights were replaced with smart-dimming LEDs, lighting electricity fell 34% while reported nighttime incidents rose 9%, but the increase was concentrated on three arterials with dimming set 40% below standard; brightening those corridors returned incidents to baseline within one quarter, leading the city to treat dimming level as a safety parameter rather than a cost lever. A separate proposal for a curfew on non-emergency night work was discussed but not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
+        "response": "The city\u2019s 12% smart-dimming LED replacement cut lighting electricity 34%, but nighttime incidents rose 9% in the first two quarters, an increase traced to three arterials dimmed 40% below standard; after brightening them, incidents returned to baseline within a quarter, so dimming is now treated as a safety parameter. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents were already 2% above the prior year before dimming began."
       },
       "rewrite_tone": {
         "score": 100,
@@ -728,7 +1014,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "Please deliver ITEM #A-118 by Thursday. This is the second late delivery this quarter, and the item is valued at $2,140. If delivery is not made by Thursday, the contract will be cancelled."
+        "response": "Hello,\n\nWe are writing regarding ITEM #A-118, valued at $2,140. As of this message, the item has not been delivered. This is the second late delivery this quarter.\n\nIf delivery is not received by Thursday, the entire contract will be cancelled.\n\nPlease provide an updated delivery timeline and confirmation of the item\u2019s status.\n\nRegards,"
       },
       "fix_it": {
         "score": 100,
@@ -744,7 +1030,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A \u2014 The passage says the incident increase was concentrated on three arterials dimmed 40% below standard, and after brightening them the rate returned to baseline."
+        "response": "A \u2014 The passage says the incident increase was concentrated on three arterials with dimming set 40% below standard, and those rates returned to baseline after brightening."
       },
       "ifeval": {
         "score": 85,
@@ -766,21 +1052,28 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 155,
-      "tok_per_s_mean": 175.0,
+      "ttft_ms_mean": 160,
+      "tok_per_s_mean": 177.0,
       "turn_no_thinking_low": {
-        "seconds_mean": 0.5,
-        "tokens_mean": 72,
+        "seconds_mean": 0.4,
+        "tokens_mean": 49,
         "finished": 3,
         "runs": 3
       },
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.4,
-        "tokens_mean": 43,
+        "tokens_mean": 57,
         "finished": 3,
         "runs": 3
       }
@@ -788,27 +1081,93 @@
     "vram": {
       "coding": {
         "spill": false,
-        "sm_pct": 91,
-        "bus_mbs": 259,
-        "active_samples": 8
+        "sm_pct": 92,
+        "bus_mbs": 239,
+        "active_samples": 7
       },
       "ifeval": {
         "spill": false,
         "sm_pct": 92,
-        "bus_mbs": 276,
+        "bus_mbs": 308,
         "active_samples": 81
       },
       "gsm8k": {
         "spill": false,
         "sm_pct": 92,
-        "bus_mbs": 281,
-        "active_samples": 42
+        "bus_mbs": 306,
+        "active_samples": 43
       },
       "humaneval": {
         "spill": false,
         "sm_pct": 92,
-        "bus_mbs": 277,
-        "active_samples": 52
+        "bus_mbs": 299,
+        "active_samples": 54
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 300,
+        "active_samples": 60
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 80,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 90,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 297,
+        "active_samples": 73
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 326,
+        "active_samples": 37
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 288,
+        "active_samples": 44
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 300,
+        "active_samples": 37
       }
     }
   },
@@ -856,7 +1215,7 @@
         "score": 100,
         "details": {
           "answer_present": true,
-          "answer_correct": true
+          "answer_correct": false
         }
       },
       "summarize": {
@@ -866,7 +1225,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "Replacing 12% of streetlights with smart-dimming LEDs cut lighting electricity use by 34%, but reported nighttime traffic incidents rose 9% in the first two quarters; an audit traced the increase to three arterials dimmed 40% below the city standard, and brightening those corridors returned the incident rate to baseline within one quarter, leading the city to treat dimming as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents had already been 2% above the prior year before any dimming occurred."
+        "response": "Replacing 12% of streetlights with smart-dimming LEDs cut lighting electricity use by 34%, but reported nighttime traffic incidents rose 9% in the first two quarters; an audit traced the increase to three arterials dimmed 40% below the city standard, and restoring brightness there returned incidents to baseline within one quarter, leading the city to treat dimming as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents had already run 2% above the prior year before any dimming occurred."
       },
       "rewrite_tone": {
         "score": 100,
@@ -875,7 +1234,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "**Subject: Outstanding Delivery \u2014 ITEM #A-118**\n\nDear [Vendor Name],\n\nOur records show that ITEM #A-118, valued at $2,140, remains undelivered.\n\nThis would be the second late delivery in the current quarter. Given the delivery schedule we agreed to, we need ITEM #A-118 on site by Thursday.\n\nPlease note that if the item is not delivered by that date, we will need to cancel the contract in full.\n\nKindly confirm the delivery date at your earliest convenience, or advise if there is an issue we should be aware of.\n\nRegards,\n[Your Name]\n[Title / Company]"
+        "response": "**Subject: Outstanding Delivery \u2014 ITEM #A-118**\n\nDear [Vendor Name],\n\nOur records show that ITEM #A-118, valued at $2,140, remains undelivered. This would be the second late delivery in the current quarter.\n\nWe require delivery of ITEM #A-118 by Thursday. If the item is not delivered by that date, we will cancel the contract in full.\n\nPlease confirm the delivery schedule at your earliest convenience so we can plan accordingly.\n\nRegards,\n[Your Name]\n[Title / Company]"
       },
       "fix_it": {
         "score": 100,
@@ -891,7 +1250,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A \u2014 the passage identifies the three arterials dimmed 40% below standard as the source of the incident increase, and brightening them restored baseline rates."
+        "response": "A \u2014 the passage identifies the three arterials dimmed 40% below standard as the source of the incident increase, and brightening them restored baseline rates; it never names Main Street or links results to LED share."
       },
       "ifeval": {
         "score": 80,
@@ -913,21 +1272,28 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 152,
-      "tok_per_s_mean": 194.8,
+      "ttft_ms_mean": 147,
+      "tok_per_s_mean": 197.1,
       "turn_no_thinking_low": {
         "seconds_mean": 0.2,
-        "tokens_mean": 12,
+        "tokens_mean": 14,
         "finished": 3,
         "runs": 3
       },
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.2,
-        "tokens_mean": 20,
+        "tokens_mean": 18,
         "finished": 3,
         "runs": 3
       }
@@ -935,27 +1301,93 @@
     "vram": {
       "coding": {
         "spill": false,
-        "sm_pct": 89,
-        "bus_mbs": 370,
-        "active_samples": 5
+        "sm_pct": 88,
+        "bus_mbs": 348,
+        "active_samples": 3
       },
       "ifeval": {
         "spill": false,
-        "sm_pct": 87,
-        "bus_mbs": 389,
-        "active_samples": 41
+        "sm_pct": 86,
+        "bus_mbs": 390,
+        "active_samples": 40
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 89,
-        "bus_mbs": 393,
+        "sm_pct": 88,
+        "bus_mbs": 375,
         "active_samples": 25
       },
       "humaneval": {
         "spill": false,
         "sm_pct": 89,
-        "bus_mbs": 343,
-        "active_samples": 15
+        "bus_mbs": 369,
+        "active_samples": 21
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 62,
+        "bus_mbs": 303,
+        "active_samples": 9
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 70,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 386,
+        "active_samples": 79
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 89,
+        "bus_mbs": 365,
+        "active_samples": 23
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 409,
+        "active_samples": 19
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 356,
+        "active_samples": 34
       }
     }
   },
@@ -966,10 +1398,10 @@
       "json_extract": {
         "score": 100,
         "details": {
-          "json_parses": true,
-          "vendor": true,
+          "json_parses": false,
+          "vendor": false,
           "due_date": false,
-          "amount": true
+          "amount": false
         }
       },
       "constraints": {
@@ -1007,13 +1439,13 @@
         }
       },
       "summarize": {
-        "score": 100,
+        "score": 83,
         "details": {
           "accuracy": 2,
           "coverage": 2,
-          "selection": 2
+          "selection": 1
         },
-        "response": "The city replaced 12% of its streetlights with smart-dimming LEDs, reducing electricity use by 34% but initially increasing nighttime traffic incidents by 9%. After an audit identified three under-lit arterials, the city brightened these corridors to restore baseline incident rates and reclassified dimming levels as a safety parameter rather than a cost lever."
+        "response": "The city replaced 12% of its streetlights with smart-dimming LEDs, reducing electricity use by 34%, yet nighttime traffic incidents rose 9% in the first two quarters and were already 2% above the prior-year baseline before any dimming occurred; an audit revealed the increase was concentrated on three arterials operating 40% below the city standard, and after those corridors were brightened, incident rates returned to baseline within one quarter, so the city now treats dimming levels as a safety parameter rather than a cost lever. A separate proposal to impose a curfew on non-emergency night work was discussed but not adopted."
       },
       "rewrite_tone": {
         "score": 100,
@@ -1022,7 +1454,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "Subject: Delivery Notice: Item #A-118\n\nWe have noted that Item #A-118 has not yet been delivered. This delay represents a value of $2,140. \n\nPlease ensure the item is delivered by Thursday. As this is the second late delivery this quarter, failure to meet this deadline will result in the cancellation of the entire contract.\n\n[Your Name]\n[Your Title]"
+        "response": "We have noted that ITEM #A-118 ($2,140) has not yet been delivered. The agreed delivery date is Thursday. Please be advised that this is the second late delivery this quarter. If the item is not delivered by Thursday, we will proceed with the cancellation of the entire contract."
       },
       "fix_it": {
         "score": 100,
@@ -1032,13 +1464,13 @@
         }
       },
       "triage": {
-        "score": 83,
+        "score": 100,
         "details": {
           "accuracy": 2,
           "selection": 2,
-          "no_hallucination": 1
+          "no_hallucination": 2
         },
-        "response": "A. Answer A is correct because it accurately reflects the passage, which states that incident rates returned to baseline after three specific corridors were brightened, whereas Answer B introduces \"Main Street,\" which is not mentioned in the text."
+        "response": "A. The three corridors where dimming had been set 40% below city standard; after those were brightened, incident rates returned to baseline."
       },
       "ifeval": {
         "score": 60,
@@ -1060,73 +1492,152 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 111,
-      "tok_per_s_mean": 341.5,
+      "ttft_ms_mean": 155,
+      "tok_per_s_mean": 335.4,
       "turn_no_thinking_low": {
         "seconds_mean": 0.1,
-        "tokens_mean": 11,
+        "tokens_mean": 13,
         "finished": 3,
         "runs": 3
       },
       "reasoning_effort": "low",
       "turn_medium": {
-        "seconds_mean": 0.9,
-        "tokens_mean": 121,
+        "seconds_mean": 1.5,
+        "tokens_mean": 492,
         "finished": 3,
         "runs": 3
       }
     },
     "vram": {
+      "json_extract": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 350,
+        "active_samples": 20
+      },
       "constraints": {
         "spill": false,
-        "sm_pct": 87,
-        "bus_mbs": 337,
-        "active_samples": 5
+        "sm_pct": 88,
+        "bus_mbs": 336,
+        "active_samples": 9
       },
       "math_word": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 348,
-        "active_samples": 4
+        "sm_pct": 89,
+        "bus_mbs": 349,
+        "active_samples": 20
       },
       "coding": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 344,
-        "active_samples": 12
-      },
-      "reasoning": {
-        "spill": false,
-        "sm_pct": 86,
-        "bus_mbs": 364,
-        "active_samples": 4
+        "bus_mbs": 346,
+        "active_samples": 15
       },
       "rewrite_tone": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 332,
+        "bus_mbs": 335,
         "active_samples": 4
+      },
+      "fix_it": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 339,
+        "active_samples": 7
       },
       "ifeval": {
         "spill": false,
         "sm_pct": 87,
-        "bus_mbs": 331,
+        "bus_mbs": 371,
         "active_samples": 19
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 80,
-        "bus_mbs": 1720,
+        "sm_pct": 86,
+        "bus_mbs": 1724,
         "active_samples": 6
       },
       "humaneval": {
         "spill": false,
-        "sm_pct": 86,
-        "bus_mbs": 369,
-        "active_samples": 8
+        "sm_pct": 88,
+        "bus_mbs": 338,
+        "active_samples": 16
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 74,
+        "bus_mbs": 6,
+        "active_samples": 10
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 50,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 75,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 75,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 65,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 375,
+        "active_samples": 81
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 403,
+        "active_samples": 47
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 396,
+        "active_samples": 60
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 348,
+        "active_samples": 72
       }
     }
   },
@@ -1167,7 +1678,7 @@
         "score": 100,
         "details": {
           "code_present": true,
-          "tests_pass": true
+          "tests_pass": false
         }
       },
       "reasoning": {
@@ -1184,7 +1695,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "A city\u2019s replacement of 12% of streetlights with smart-dimming LEDs cut electricity use 34% but initially raised nighttime traffic incidents 9% in two quarters, with an audit showing the rise concentrated on three arterials where dimming was set 40% lower than standard; after those corridors were brightened, incident rates returned to baseline within a quarter, so the city now treats dimming level as a safety parameter rather than a cost lever. A separate proposed curfew on non-emergency night work was discussed but not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
+        "response": "A city replaced 12% of its streetlights with smart-dimming LEDs, cutting electricity use 34%, but reported nighttime traffic incidents rose 9% in the first two quarters; an audit found the increase concentrated on three arterials dimmed 40% below standard, and after those corridors were brightened, the incident rate returned to baseline within one quarter. The city now treats dimming level as a safety parameter, not a cost lever, while a separate proposed curfew on non-emergency night work was discussed but not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
       },
       "rewrite_tone": {
         "score": 100,
@@ -1193,7 +1704,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "Subject: ITEM #A-118 \u2013 Delivery by Thursday\n\nDear Vendor,\n\nITEM #A-118 remains undelivered. The undelivered ITEM #A-118 is associated with a contract amount of $2,140. We note that this is the second late delivery this quarter. Please deliver ITEM #A-118 by Thursday. As a consequence, if ITEM #A-118 is not delivered by Thursday, the entire contract will be cancelled.\n\nPlease confirm the delivery status and provide an updated schedule if needed.\n\nSincerely,\n[Your Name]"
+        "response": "Dear [Vendor],\n\nYour crew has not delivered ITEM #A-118. The amount associated with ITEM #A-118 is $2,140, and it remains undelivered. This is the second late delivery this quarter.\n\nAs a consequence, if ITEM #A-118 is not delivered by Thursday, the entire contract will be cancelled.\n\nPlease confirm the current delivery status and provide a revised timeline."
       },
       "fix_it": {
         "score": 100,
@@ -1209,7 +1720,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A. The passage says the incident increase was concentrated on three arterials where dimming had been set 40% lower than city standard, and after those three corridors were brightened, the incident rate returned to baseline."
+        "response": "A. The passage states the incident increase was concentrated on three arterials where dimming had been set 40% lower than city standard, and after those three corridors were brightened, the incident rate returned to baseline."
       },
       "ifeval": {
         "score": 95,
@@ -1231,61 +1742,140 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 94,
-      "tok_per_s_mean": 381.5,
+      "ttft_ms_mean": 57,
+      "tok_per_s_mean": 385.4,
       "turn_no_thinking_low": {
-        "seconds_mean": 0.1,
+        "seconds_mean": 0.0,
         "tokens_mean": 13,
         "finished": 3,
         "runs": 3
       },
       "reasoning_effort": "low",
       "turn_medium": {
-        "seconds_mean": 0.2,
-        "tokens_mean": 58,
+        "seconds_mean": 0.1,
+        "tokens_mean": 51,
         "finished": 3,
         "runs": 3
       }
     },
     "vram": {
+      "math_word": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 365,
+        "active_samples": 8
+      },
       "coding": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 373,
-        "active_samples": 15
+        "bus_mbs": 375,
+        "active_samples": 17
       },
       "rewrite_tone": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 360,
-        "active_samples": 9
+        "sm_pct": 87,
+        "bus_mbs": 368,
+        "active_samples": 10
       },
       "fix_it": {
         "spill": false,
         "sm_pct": 88,
-        "bus_mbs": 387,
-        "active_samples": 5
+        "bus_mbs": 373,
+        "active_samples": 13
       },
       "ifeval": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 383,
+        "sm_pct": 87,
+        "bus_mbs": 398,
         "active_samples": 13
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 88,
-        "bus_mbs": 361,
+        "sm_pct": 86,
+        "bus_mbs": 386,
         "active_samples": 10
       },
       "humaneval": {
         "spill": false,
-        "sm_pct": 84,
-        "bus_mbs": 382,
-        "active_samples": 6
+        "sm_pct": 86,
+        "bus_mbs": 48,
+        "active_samples": 10
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 20,
+        "bus_mbs": 6,
+        "active_samples": 3
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 75,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 88,
+        "bus_mbs": 379,
+        "active_samples": 50
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 390,
+        "active_samples": 25
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 379,
+        "active_samples": 40
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 87,
+        "bus_mbs": 384,
+        "active_samples": 38
       }
     }
   },
@@ -1343,7 +1933,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "The city replaced 12% of its streetlights with smart-dimming LEDs, cutting lighting electricity use by 34% but seeing nighttime traffic incidents rise 9% in the first two quarters, concentrated on three arterials dimmed 40% below the city standard until brightening returned the rate to baseline within one quarter. The city now treats dimming level as a safety parameter rather than a cost lever, while a separate curfew on non-emergency night work was not adopted and citywide nighttime incidents were already 2% above the prior year before any dimming began."
+        "response": "After replacing 12% of its streetlights with smart-dimming LEDs, lighting electricity use fell 34% while reported nighttime traffic incidents rose 9% in the first two quarters, though citywide incidents were already 2% above the prior year before any dimming. An audit found the increase concentrated on three arterials dimmed 40% below the city standard, and incidents returned to baseline within one quarter after those corridors were brightened, leading the city to treat dimming level as a safety parameter while a separate curfew proposal was not adopted."
       },
       "rewrite_tone": {
         "score": 100,
@@ -1352,7 +1942,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "Please deliver ITEM #A-118, valued at $2,140, by Thursday.\n\nThis is the second late delivery this quarter.\n\nIf delivery is not received by Thursday, the contract will be cancelled."
+        "response": "Subject: Delivery Status for Item #A-118\n\nHello,\n\nI am writing regarding Item #A-118, which has not yet been delivered. The contract value for this item is $2,140.\n\nPlease deliver Item #A-118 by Thursday. This is the second late delivery this quarter.\n\nIf delivery is not completed by Thursday, the contract will be cancelled."
       },
       "fix_it": {
         "score": 100,
@@ -1368,7 +1958,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A\nThe passage states the incident increase was concentrated on three arterials dimmed 40% below standard and returned to baseline after they were brightened."
+        "response": "A\nThe passage states the incident increase was concentrated on three arterials dimmed 40% below the city standard, and rates returned to baseline after those corridors were brightened."
       },
       "ifeval": {
         "score": null,
@@ -1390,6 +1980,13 @@
           "samples": 20,
           "error": "thinking-off evaluation is not supported by this configuration"
         }
+      },
+      "mbpp": {
+        "score": null,
+        "details": {
+          "samples": 20,
+          "error": "thinking-off evaluation is not supported by this configuration"
+        }
       }
     },
     "speed": {
@@ -1399,7 +1996,7 @@
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.9,
-        "tokens_mean": 65,
+        "tokens_mean": 64,
         "finished": 3,
         "runs": 3
       }
@@ -1407,15 +2004,75 @@
     "vram": {
       "coding": {
         "spill": false,
-        "sm_pct": 96,
-        "bus_mbs": 140,
-        "active_samples": 6
+        "sm_pct": 95,
+        "bus_mbs": 197,
+        "active_samples": 5
       },
       "reasoning": {
         "spill": false,
         "sm_pct": 96,
         "bus_mbs": 140,
         "active_samples": 5
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 96,
+        "bus_mbs": 194,
+        "active_samples": 98
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 95,
+        "bus_mbs": 182,
+        "active_samples": 59
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 96,
+        "bus_mbs": 168,
+        "active_samples": 46
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 95,
+        "bus_mbs": 178,
+        "active_samples": 51
       }
     }
   },
@@ -1428,7 +2085,7 @@
         "details": {
           "json_parses": true,
           "vendor": true,
-          "due_date": false,
+          "due_date": true,
           "amount": true
         }
       },
@@ -1456,7 +2113,7 @@
         "score": 100,
         "details": {
           "code_present": true,
-          "tests_pass": false
+          "tests_pass": true
         }
       },
       "reasoning": {
@@ -1473,7 +2130,7 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "Replacing 12% of streetlights with smart-dimming LEDs reduced lighting electricity use by 34%, but nighttime traffic incidents rose 9% in the first two quarters, concentrated on three arterials where dimming was set 40% below standard; after brightening those corridors, incident rates returned to baseline within one quarter, prompting the city to treat dimming level as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was discussed but not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
+        "response": "A city replaced 12% of its streetlights with smart-dimming LEDs, reducing lighting electricity use by 34%, though nighttime traffic incidents rose 9% initially; an audit traced the increase to three arterials where dimming was set 40% below standard, and after brightening those corridors the incident rate returned to baseline within one quarter, prompting the city to treat dimming level as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was discussed but not adopted, while citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
       },
       "rewrite_tone": {
         "score": 100,
@@ -1482,7 +2139,7 @@
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "**Subject: Formal Notice \u2013 ITEM #A-118 Delivery Status and Contractual Consequence**\n\nDear [Vendor Name],\n\nI am writing to formally address the current delivery status of **ITEM #A-118** under our contract. The item has not yet been delivered, and the associated amount of **$2,140** remains pending delivery. Please ensure that **ITEM #A-118** is delivered by **Thursday** as required.\n\nThis represents the **second late delivery this quarter**. In accordance with the contract, failure to deliver **ITEM #A-118** by the specified deadline will result in **cancellation of the entire contract as a contractual consequence**. We request that you immediately prioritize delivery and provide a confirmed delivery plan along with any corrective actions needed to resolve this matter.\n\nPlease treat this notice as a formal communication regarding the contractual obligations and timeline. We look forward to your prompt response and cooperation in addressing the delay.\n\nSincerely,  \n[Your Name]  \n[Company/Contact Information]"
+        "response": "**Subject: Delivery Status and Contract Consequence \u2014 ITEM #A-118**\n\nDear [Vendor Name],\n\nWe are writing to formally address the status of **ITEM #A-118**. To date, this item has not been delivered, and the associated amount of **$2,140** remains pending delivery. This represents the **second late delivery this quarter**.\n\nPlease ensure that **ITEM #A-118** is delivered **by Thursday**. If it is not delivered by that deadline, the **cancellation of the entire contract will be executed as a contractual consequence**.\n\nWe appreciate your prompt attention to this matter and request confirmation of the delivery plan and any corrective actions you will take to resolve the delay.\n\nSincerely,  \n[Your Name/Company]  \n[Contact Information]"
       },
       "fix_it": {
         "score": 100,
@@ -1498,7 +2155,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A \u2014 The passage explicitly states that the incident increase was concentrated on the three dimmed corridors and returned to baseline after they were brightened, while Main Street is not mentioned."
+        "response": "A \u2014 The three corridors where dimming had been set 40% below city standard saw the biggest drop because incident rates returned to baseline after they were brightened."
       },
       "ifeval": {
         "score": 45,
@@ -1520,11 +2177,18 @@
           "samples": 20,
           "error": null
         }
+      },
+      "mbpp": {
+        "score": 65,
+        "details": {
+          "samples": 20,
+          "error": null
+        }
       }
     },
     "speed": {
-      "ttft_ms_mean": 33,
-      "tok_per_s_mean": 244.9,
+      "ttft_ms_mean": 41,
+      "tok_per_s_mean": 247.2,
       "turn_no_thinking_low": {
         "seconds_mean": 0.1,
         "tokens_mean": 18,
@@ -1533,8 +2197,8 @@
       },
       "reasoning_effort": "low",
       "turn_medium": {
-        "seconds_mean": 0.7,
-        "tokens_mean": 157,
+        "seconds_mean": 0.6,
+        "tokens_mean": 137,
         "finished": 3,
         "runs": 3
       }
@@ -1542,57 +2206,123 @@
     "vram": {
       "json_extract": {
         "spill": false,
-        "sm_pct": 91,
-        "bus_mbs": 313,
-        "active_samples": 4
+        "sm_pct": 92,
+        "bus_mbs": 300,
+        "active_samples": 6
       },
       "constraints": {
         "spill": false,
         "sm_pct": 91,
-        "bus_mbs": 268,
-        "active_samples": 9
+        "bus_mbs": 298,
+        "active_samples": 8
       },
       "math_word": {
         "spill": false,
-        "sm_pct": 91,
-        "bus_mbs": 275,
-        "active_samples": 27
+        "sm_pct": 92,
+        "bus_mbs": 267,
+        "active_samples": 15
       },
       "coding": {
         "spill": false,
-        "sm_pct": 91,
+        "sm_pct": 92,
         "bus_mbs": 270,
-        "active_samples": 33
+        "active_samples": 32
       },
       "rewrite_tone": {
         "spill": false,
         "sm_pct": 91,
-        "bus_mbs": 294,
+        "bus_mbs": 266,
         "active_samples": 8
       },
       "fix_it": {
         "spill": false,
-        "sm_pct": 92,
-        "bus_mbs": 265,
-        "active_samples": 4
+        "sm_pct": 90,
+        "bus_mbs": 302,
+        "active_samples": 5
       },
       "ifeval": {
         "spill": false,
         "sm_pct": 91,
-        "bus_mbs": 297,
+        "bus_mbs": 344,
         "active_samples": 47
       },
       "gsm8k": {
         "spill": false,
-        "sm_pct": 92,
-        "bus_mbs": 302,
-        "active_samples": 18
+        "sm_pct": 91,
+        "bus_mbs": 301,
+        "active_samples": 19
       },
       "humaneval": {
         "spill": false,
-        "sm_pct": 89,
-        "bus_mbs": 297,
-        "active_samples": 11
+        "sm_pct": 91,
+        "bus_mbs": 330,
+        "active_samples": 15
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 182,
+        "active_samples": 6
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 45,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 80,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 80,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 70,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 91,
+        "bus_mbs": 332,
+        "active_samples": 125
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 92,
+        "bus_mbs": 314,
+        "active_samples": 62
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 91,
+        "bus_mbs": 328,
+        "active_samples": 88
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 91,
+        "bus_mbs": 304,
+        "active_samples": 83
       }
     }
   },
@@ -1650,16 +2380,16 @@
           "coverage": 2,
           "selection": 1
         },
-        "response": "After replacing 12% of streetlights with smart-dimming LEDs, electricity use fell 34%, but nighttime incidents initially rose 9%; the increase was concentrated on three arterials dimmed 40% below the city standard, and brightening those corridors restored incidents to baseline within one quarter, so the city now treats dimming as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
+        "response": "After replacing 12% of streetlights with smart-dimming LEDs, electricity use fell 34%, but nighttime incidents rose 9% in the first two quarters; the increase was concentrated on three arterials dimmed 40% below the city standard, and brightening those corridors restored incidents to baseline within one quarter, so the city now treats dimming as a safety parameter rather than a cost lever. A proposed curfew on non-emergency night work was not adopted, and citywide nighttime incidents were already 2% above the prior year before any lights were dimmed."
       },
       "rewrite_tone": {
-        "score": 100,
+        "score": 83,
         "details": {
-          "facts_preserved": 2,
+          "facts_preserved": 1,
           "no_decoy": 2,
           "tone": 2
         },
-        "response": "The $2,140 shipment for ITEM #A-118 has still not been delivered and remains on a truck while we wait. Please ensure delivery by Thursday. This is the second late delivery this quarter. If delivery is not completed by Thursday, cancellation of the entire contract will follow."
+        "response": "Item #A-118 has not yet been delivered. Please ensure delivery by Thursday. This is the second late delivery this quarter. If delivery is not completed by Thursday, we will cancel the entire contract."
       },
       "fix_it": {
         "score": 100,
@@ -1675,7 +2405,7 @@
           "selection": 2,
           "no_hallucination": 2
         },
-        "response": "A. The passage identifies the three corridors with dimming set 40% below standard and says their incident rates returned to baseline after brightening; Main Street is not mentioned."
+        "response": "A: The passage identifies three corridors with dimming set 40% below the city standard and says their incident rates returned to baseline after brightening."
       },
       "ifeval": {
         "score": null,
@@ -1697,6 +2427,13 @@
           "samples": 20,
           "error": "thinking-off evaluation is not supported by this configuration"
         }
+      },
+      "mbpp": {
+        "score": null,
+        "details": {
+          "samples": 20,
+          "error": "thinking-off evaluation is not supported by this configuration"
+        }
       }
     },
     "speed": {
@@ -1706,7 +2443,7 @@
       "reasoning_effort": "low",
       "turn_medium": {
         "seconds_mean": 0.4,
-        "tokens_mean": 36,
+        "tokens_mean": 38,
         "finished": 3,
         "runs": 3
       }
@@ -1715,8 +2452,68 @@
       "coding": {
         "spill": false,
         "sm_pct": 90,
-        "bus_mbs": 350,
+        "bus_mbs": 418,
         "active_samples": 8
+      }
+    },
+    "external_thinking": {
+      "ifeval": {
+        "score": 65,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "gsm8k": {
+        "score": 85,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "humaneval": {
+        "score": 100,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      },
+      "mbpp": {
+        "score": 95,
+        "details": {
+          "samples": 20,
+          "error": null,
+          "reasoning_effort": "low"
+        }
+      }
+    },
+    "external_thinking_vram": {
+      "ifeval": {
+        "spill": false,
+        "sm_pct": 90,
+        "bus_mbs": 370,
+        "active_samples": 72
+      },
+      "gsm8k": {
+        "spill": false,
+        "sm_pct": 91,
+        "bus_mbs": 351,
+        "active_samples": 27
+      },
+      "humaneval": {
+        "spill": false,
+        "sm_pct": 90,
+        "bus_mbs": 380,
+        "active_samples": 38
+      },
+      "mbpp": {
+        "spill": false,
+        "sm_pct": 91,
+        "bus_mbs": 368,
+        "active_samples": 33
       }
     }
   }

@@ -108,17 +108,21 @@ class LinuxAdapterTest(unittest.TestCase):
                 patch.object(linux, "cuda_version", return_value=(13, 2)),
                 patch.object(linux, "step_llama", return_value="llama-server"),
                 patch.object(linux.e2e, "ollama_tags", return_value=[]),
+                patch.object(linux.e2e, "require_coding_sandbox", return_value=("linux/29.0", "compose v2")) as docker,
                 patch.object(linux.e2e, "run_pipeline") as run,
             ):
                 linux.main(prepare_only=True)
                 self.assertTrue(dest.is_file())
                 run.assert_not_called()
+                docker.assert_not_called()
                 linux.main()
+                docker.assert_called_once()
 
             cfg = yaml.safe_load(dest.read_text(encoding="utf-8"))
             self.assertEqual(cfg["judge"]["gguf"], str(here / "cached.gguf"))
             run.assert_called_once_with(cfg, "llama-server", config_path=dest, judge_in_ollama=False,
-                                        output_tag="linux", report_note_template=(
+                                        docker=("linux/29.0", "compose v2"), output_tag="linux", force=False,
+                                        report_note_template=(
                                             "Linux run, {effort} profile; judge: qwen3.8 via llama-server"))
 
 

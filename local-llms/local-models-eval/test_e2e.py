@@ -5,11 +5,31 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from e2e_workflow import Workflow, write_json
+
 import e2e
 import external_evals
 
 
 class E2ETest(unittest.TestCase):
+    def test_benchmark_preflight_fails_before_preparing_weights(self):
+        with patch.object(e2e.shutil, "which", return_value=None), patch.object(e2e, "step_models") as prepare:
+            with self.assertRaisesRegex(SystemExit, "HumanEval and MBPP.*not found on PATH"):
+                e2e.main()
+        prepare.assert_not_called()
+
+    def test_docker_preflight_checks_engine_and_compose(self):
+        cases = [([None], "daemon is not reachable"), (["windows/29.0"], "Linux containers"),
+                 (["linux/29.0", None], "docker compose version")]
+        for responses, message in cases:
+            with (self.subTest(responses=responses), patch.object(e2e.shutil, "which", return_value="docker"),
+                  patch("e2e_workflow.probe", side_effect=responses)):
+                with self.assertRaisesRegex(SystemExit, message):
+                    e2e.require_coding_sandbox()
+        with (patch.object(e2e.shutil, "which", return_value="docker"),
+              patch("e2e_workflow.probe", side_effect=["linux/29.0", "Docker Compose version v2"])):
+            self.assertEqual(e2e.require_coding_sandbox(), ("linux/29.0", "Docker Compose version v2"))
+
     def test_setup_reuses_configured_gguf_with_ollama_offline(self):
         with tempfile.TemporaryDirectory() as tmp:
             here = Path(tmp)
@@ -28,63 +48,113 @@ class E2ETest(unittest.TestCase):
                 e2e.step_models(cfg)
             self.assertEqual(cfg["models"][0]["gguf"], "existing-weight")
 
-    def test_runs_and_reports_both_profiles(self):
+    def test_full_workflow_reuses_unchanged_models_and_redraws(self):
         with tempfile.TemporaryDirectory() as tmp:
             here = Path(tmp)
-            cfg = here / "config.yaml"
-            cfg.write_text("ollama: {base_url: http://localhost:11434/v1}\n", encoding="utf-8")
+            cfg_path = here / "config-linux.yaml"
+            cfg = {"judge": {"gguf": "judge.gguf"}, "models": [{"name": "first", "gguf": "first.gguf"}]}
+            for name in ("run_eval.py", "tasks.py", "gpu_watch.py", "official_server.py",
+                         "external_evals.py", "context_grid.py", "first.gguf", "second.gguf"):
+                (here / name).touch()
+            calls = []
+            proc = Mock()
+
+            def arg(args, flag):
+                return args[args.index(flag) + 1]
+
+            def run(*args):
+                script = Path(args[1]).name
+                if "--no-judge" in args:
+                    name = arg(args, "--models")
+                    calls.append(("local", arg(args, "--effort-profile"), name))
+                    write_json(Path(arg(args, "--out")), [{"name": name, "tasks": {"local": {"score": 100}}}])
+                elif "--judge-only" in args:
+                    rows = json.loads(Path(arg(args, "--out")).read_text(encoding="utf-8"))
+                    calls.append(("judge", tuple(r["name"] for r in rows)))
+                elif script == "context_grid.py":
+                    name = arg(args, "--model")
+                    calls.append(("grid", name))
+                    (Path(arg(args, "--output-dir")) / "grid.csv").write_text("status,error\nok,\n", encoding="utf-8")
+                else:
+                    calls.append(("render", args[2] if args[0] == "uv" else script))
+
+            def external(args):
+                path = Path(arg(args, "--out"))
+                effort = arg(args, "--reasoning-effort") if "--reasoning-effort" in args else "none"
+                names = args[args.index("--models") + 1:]
+                calls.append(("external", effort, tuple(names)))
+                self.assertEqual(arg(args, "--sandbox"), "docker")
+                self.assertIn("--mbpp", args)
+                write_json(path, [{"name": name, "tasks": {t: {"score": 80 if effort == "none" else 90}
+                           for t in ("ifeval", "gsm8k", "humaneval", "mbpp")}} for name in names])
+
             with (
                 patch.object(e2e, "HERE", here),
-                patch.object(e2e, "CFG", cfg),
-                patch.object(e2e, "step_deps"),
-                patch.object(e2e, "step_models"),
-                patch.object(e2e, "step_llama", return_value="llama-server"),
-                patch.object(e2e, "step_ollama"),
-                patch.object(e2e.subprocess, "run") as run,
-                patch.object(external_evals, "run_external") as external,
+                patch.object(e2e, "step_judge", return_value=proc) as judge,
+                patch.object(e2e.shutil, "which", return_value=None),
+                patch("e2e_workflow.probe", return_value=None),
+                patch.object(Workflow, "run", side_effect=run),
+                patch.object(external_evals, "run_external", side_effect=external),
             ):
-                e2e.main()
+                def pipeline(**kwargs):
+                    e2e.run_pipeline(cfg, "llama-server", config_path=cfg_path, judge_in_ollama=False,
+                                     docker=("linux/29.0", "compose v2"), output_tag="linux", **kwargs)
 
-            commands = [call.args[0][1:] for call in run.call_args_list]
-            results = [str(here / f"results-{effort}.json") for effort in ("low", "high")]
-            common = ["run_eval.py", "--config", str(cfg), "--llama", "llama-server"]
-            self.assertEqual(commands[:2], [
-                [*common, "--no-judge", "--effort-profile", effort, "--out", path]
-                for effort, path in zip(("low", "high"), results)
-            ])
-            self.assertEqual(commands[2:4], [[*common, "--judge-only", "--out", path] for path in results])
-            external.assert_called_once_with(["--config", str(cfg), "--llama", "llama-server",
-                                              "--out", results[0], "--out", results[1]])
-            self.assertEqual(commands[4:], [
-                [str(here / "report.py"), "--results", path, "--out", str(here / f"REPORT-{effort}.md")]
-                for effort, path in zip(("low", "high"), results)
-            ])
+                pipeline()
+                self.assertEqual([x for x in calls if x[0] != "render"], [
+                    ("local", "low", "first"), ("local", "high", "first"), ("judge", ("first", "first")),
+                    ("external", "none", ("first",)), ("external", "low", ("first",)),
+                    ("external", "high", ("first",)), ("grid", "first"),
+                ])
+                judge.assert_called_once()
+                proc.terminate.assert_called_once()
+                calls.clear()
+                pipeline()
+                self.assertEqual(calls, [("render", "report.py"), ("render", "report.py"),
+                                         ("render", "plot-context-grid.py"), ("render", "plot-context-summary.py")])
+                calls.clear()
+                cfg["models"].append({"name": "second", "gguf": "second.gguf"})
+                pipeline()
+                self.assertEqual([x for x in calls if x[0] != "render"], [
+                    ("local", "low", "second"), ("local", "high", "second"), ("judge", ("second", "second")),
+                    ("external", "none", ("second",)), ("external", "low", ("second",)),
+                    ("external", "high", ("second",)), ("grid", "second"),
+                ])
+                for effort in ("low", "high"):
+                    rows = json.loads((here / f"results-linux-{effort}.json").read_text(encoding="utf-8"))
+                    self.assertEqual([r["name"] for r in rows], ["first", "second"])
+                    self.assertEqual(rows[1]["tasks"]["ifeval"]["score"], 80)
+                    self.assertEqual(rows[1]["external_thinking"]["ifeval"]["score"], 90)
+                calls.clear()
+                (here / "second.gguf").write_bytes(b"new weights")
+                pipeline()
+                self.assertNotIn(("grid", "first"), calls)
+                self.assertIn(("grid", "second"), calls)
+                self.assertIn(("external", "high", ("second",)), calls)
+                self.assertNotIn(("local", "low", "first"), calls)
+                calls.clear()
+                pipeline(force=True)
+                self.assertIn(("grid", "first"), calls)
+                self.assertIn(("grid", "second"), calls)
 
-    def test_tagged_pipeline_keeps_outputs_separate_and_manages_local_judge(self):
-        here = Path("/test")
-        cfg_path = here / "config-linux.yaml"
-        cfg = {"judge": {"gguf": "judge.gguf"}}
-        proc = Mock()
-        with (
-            patch.object(e2e, "HERE", here),
-            patch.object(e2e, "step_judge", return_value=proc) as judge,
-            patch.object(e2e.subprocess, "run") as run,
-            patch.object(external_evals, "run_external") as external,
-        ):
-            e2e.run_pipeline(cfg, "llama-server", config_path=cfg_path,
-                             judge_in_ollama=False, output_tag="linux",
-                             report_note_template="Linux {effort}")
+    def test_workflow_fails_if_a_required_coding_eval_cannot_complete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp)
+            for name in ("external_evals.py", "gpu_watch.py", "official_server.py"):
+                (here / name).touch()
+            with patch("e2e_workflow.probe", return_value=None):
+                workflow = Workflow(here, {"models": [{"name": "candidate"}]}, here / "config.yaml",
+                                    "llama-server", "windows", force=False, log=Mock(),
+                                    ollama_tags={}, ollama_url="")
 
-        judge.assert_called_once_with(cfg, "llama-server")
-        proc.terminate.assert_called_once_with()
-        proc.wait.assert_called_once_with(timeout=15)
-        common = ["--config", str(cfg_path), "--llama", "llama-server"]
-        results = [str(here / f"results-linux-{effort}.json") for effort in ("low", "high")]
-        external.assert_called_once_with([*common, "--logs", str(here / "external_logs_linux"),
-                                          "--out", results[0], "--out", results[1]])
-        for call, effort, path in zip(run.call_args_list[-2:], ("low", "high"), results):
-            self.assertEqual(call.args[0][1:], [str(here / "report.py"), "--results", path,
-                             "--out", str(here / f"REPORT-linux-{effort}.md"), "--note", f"Linux {effort}"])
+            def external(args):
+                output = Path(args[args.index("--out") + 1])
+                write_json(output, [{"name": "candidate", "tasks": {
+                    "humaneval": {"score": 0}, "mbpp": {"score": None, "details": {"error": "image pull failed"}},
+                }}])
+
+            with self.assertRaisesRegex(SystemExit, r"mbpp could not complete for candidate .*image pull failed"):
+                workflow.external("low", external, docker=("linux/29.0", "compose v2"))
 
     def test_external_scores_are_shared_without_rerunning(self):
         with tempfile.TemporaryDirectory() as tmp:
