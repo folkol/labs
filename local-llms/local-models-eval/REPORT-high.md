@@ -85,6 +85,10 @@ Percent correct on 20 samples per benchmark at this profile’s requested effort
 | nanbeige4.3-3b | Pass 1.7s | Pass 6.8s | Pass 5.7s | **Fail** 10.3s | **Fail** 23.1s |
 | mistral-5-nano-95b-a7b | Pass 1.4s | Pass 3.6s | Pass 4.5s | Pass 2.4s | Pass 9.2s |
 
+## Assisted coding (separate Windows run)
+
+[December 25–26, 2026: all 220 sessions](REPORT-assisted.md). Glimmer and Mistral Nano each finished 20/20 tasks with at most two ordinary corrections, Inkling 19/20 and Qwen3.8 18/20. This used a separate low-effort shell/edit agent, not a comparison of profiles.
+
 ## VRAM
 
 **16K suite:** The GPU/bus monitor flagged 0 of 134 recorded trial summaries for possible paging. Short trials may have no reading. This check does not cover the context grid.

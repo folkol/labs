@@ -4,7 +4,8 @@ Speed, quality, and context limits for 11 local models against a Qwen3.8-27B bas
 
 ## Executive summary
 
-- **Ornith is my everyday pick.** It decoded at about **326 tok/s** on Windows, scored 100 on thinking-off HumanEval and 95 on MBPP, and stayed responsive deep into the context grid. **MiniCPM5** led the separate short-turn speed probe at **376–385 tok/s**.
+- **For repository coding, start with Glimmer or Mistral Nano.** Both finished **20/20** tasks with at most two simulated user corrections. Glimmer solved 16 independently, Nano 14. Inkling finished 19/20. [Assisted coding results](REPORT-assisted.md) use a shell/edit agent, not Pi itself.
+- **Ornith remains fast for short turns.** It decoded at about **326 tok/s** on Windows, scored 100 on thinking-off HumanEval and 95 on MBPP, and stayed responsive deep into the context grid. **MiniCPM5** led the separate short-turn speed probe at **376–385 tok/s**.
 - **A context allocation can succeed and still be unusably slow.** At the same 64K occupied context, Nanbeige went from **8.1 seconds to 18 minutes** when its configured maximum rose from 144K to 160K. Windows later reported 9.4 GiB of shared GPU memory for llama-server, consistent with the slowdown coming from a spill into system RAM. Nanbeige’s sweep was stopped after 76 cells; the remaining 44 are blank, not failures.
 - **Ollama softened Qwen’s Windows cliff, but didn’t eliminate the decode penalty.** At 32K requested occupancy, increasing the maximum from 128K to 256K took Qwen from **5.5 to 355 s** on llama-server, versus **8.5 to 11.2 s** on Ollama. Ollama’s decode rate still fell from **68.7 to 6.1 tok/s**. Ornith’s direct llama-server latency barely moved in the same comparison (**1.5 to 1.6 s**).
 - **Thinking off was the better default for these short evals at a fixed budget.** Across nine models tested in both modes, average HumanEval was **97% off, 88% low, and 86% high**. Only **5 of 720** thinking-off answers hit the 2,048-token cap, versus **98** at low and **110** at high. That’s not a verdict against reasoning: retest with more output headroom before generalizing.
@@ -111,6 +112,28 @@ Percent correct, **off / low / high**. For Glimmer and Mistral Nano, only **low 
 - **Local evals:** 16K context, one model at a time; a thinking-off speed probe, short edit timings, six deterministic tasks, and three qwen3.8-judged rubric tasks. The `low` and `high` profiles apply to thinking-on runs.
 - **External evals:** 20 samples each for IFEval, GSM8K, HumanEval, and MBPP in the latest Windows suite. Thinking-off scores are shared across profiles; thinking-on scores are separate. One sample is five points. HumanEval and MBPP run in Docker.
 - **Context grid:** Sweep configured maximum and synthetic occupied context independently from 16K to 256K. Measure next-turn latency and decode speed, **not** long-context answer quality. Caching, model loading, and prompt accounting differ across backends; the Windows and Linux runs also used different llama.cpp builds, so this is not an isolated OS comparison.
+
+## Assisted coding (separate suite)
+
+[Assisted Coding Eval](ASSISTED-EVAL.md) measures whether a model can finish a real repository change independently or with up to two simulated user corrections. A third, technical hint is scored separately. The runner grades each patch in a clean Docker container and stops at the first pass. Tickets, feedback and detailed results stay outside Git. This is not part of the smoke-test scores above.
+
+[Full Windows report](REPORT-assisted.md) · December 25–26, 2026 · 220/220 sessions scored. Each column below is cumulative.
+
+| Model | Independent | At most 1 correction | At most 2 corrections |
+|---|---:|---:|---:|
+| Glimmer | 16 | 18 | **20/20** |
+| Mistral Nano | 14 | 19 | **20/20** |
+| Inkling | 9 | 16 | **19/20** |
+| Qwen3.8 | 8 | 13 | **18/20** |
+| Ornith | 2 | 4 | **14/20** |
+| Qwen4 | 9 | 11 | **13/20** |
+| Gemma 4 | 6 | 10 | **13/20** |
+| Tiel-Coder | 6 | 9 | **12/20** |
+| MiniCPM5 | 4 | 10 | **11/20** |
+| Nanbeige | 3 | 6 | **8/20** |
+| Nemotron | 0 | 0 | **0/20** |
+
+Nemotron hit the turn limit in every round. The scores reflect this particular agent setup and 20 tasks; a single task moves the result by five percentage points.
 
 ## Reports and reproduction
 

@@ -188,6 +188,11 @@ def main():
             lines.append(f"| {r['name']} | {effort} | " + " | ".join(cells) + " |")
 
     lines += agent_table(loaded)
+    if results_path.name in ('results-low.json', 'results-high.json'):
+        lines += ["", "## Assisted coding (separate Windows run)", "",
+                  "[December 25–26, 2026: all 220 sessions](REPORT-assisted.md). Glimmer and Mistral Nano "
+                  "each finished 20/20 tasks with at most two ordinary corrections, Inkling 19/20 and Qwen3.8 "
+                  "18/20. This used a separate low-effort shell/edit agent, not a comparison of profiles."]
     lines += memory_notes(loaded)
     if args.update_readme:
         if results_path.name != 'results-high.json':
