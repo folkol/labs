@@ -22,21 +22,21 @@ Pairs are **low / high**; equal values appear once. Qwen3.8 uses `xhigh` for hig
 
 ### Speed
 
-Time to first token (TTFT) and 512-token decode use thinking off in both profiles. Glimmer and Mistral Nano support only the thinking-on edit here. Lower times are better.
+Mode applies to TTFT, decode (512-token cap) and the comparison edit. Glimmer and Mistral Nano cannot disable thinking, so both profiles use `low` for comparison. TTFT includes reasoning tokens. Edit on shows the requested profile.
 
-| Model | TTFT (ms) | Decode (tok/s) | Edit off (s) | Edit on (s) |
-|---|---:|---:|---:|---:|
-| qwen3.8-27b | 162 / 154 | 83.7 / 83.9 | 0.3 | 0.7 / 1.2 |
-| ornith-1.5-35b-a3b | 85 / 93 | 325.5 / 326.1 | 0.1 | 0.2 |
-| gemma-4-26b-a4b | 113 / 121 | 227.8 / 226.3 | 0.1 | 0.7 |
-| tiel-coder-35b-a3b | 82 / 86 | 284.9 / 280.2 | 0.1 | 0.2 |
-| inkling-2-mini | 160 | 177.0 / 175.3 | 0.4 | 0.4 / 0.6 |
-| qwen4-35b-a3b | 147 / 145 | 197.1 / 193.6 | 0.2 | 0.2 |
-| nemotron-labs-cascade-3-30b-a3b | 155 / 613 | 335.4 / 330.8 | 0.1 | 1.5 / 0.4 |
-| minicpm5-15b-a2.5b | 57 / 67 | 385.4 / 375.5 | 0.0 | 0.1 |
-| muse-glimmer-1.5-30b | — | — | — | 0.9 / 2.0 |
-| nanbeige4.3-3b | 41 / 39 | 247.2 / 243.0 | 0.1 | 0.6 |
-| mistral-5-nano-95b-a7b | — | — | — | 0.4 |
+| Model | Mode | TTFT (ms) | Decode (tok/s) | Comparison edit (s) | Edit on (s) |
+|---|---|---:|---:|---:|---:|
+| qwen3.8-27b | off | 162 / 154 | 83.7 / 83.9 | 0.3 | 0.7 / 1.2 |
+| ornith-1.5-35b-a3b | off | 85 / 93 | 325.5 / 326.1 | 0.1 | 0.2 |
+| gemma-4-26b-a4b | off | 113 / 121 | 227.8 / 226.3 | 0.1 | 0.7 |
+| tiel-coder-35b-a3b | off | 82 / 86 | 284.9 / 280.2 | 0.1 | 0.2 |
+| inkling-2-mini | off | 160 | 177.0 / 175.3 | 0.4 | 0.4 / 0.6 |
+| qwen4-35b-a3b | off | 147 / 145 | 197.1 / 193.6 | 0.2 | 0.2 |
+| nemotron-labs-cascade-3-30b-a3b | off | 155 / 613 | 335.4 / 330.8 | 0.1 | 1.5 / 0.4 |
+| minicpm5-15b-a2.5b | off | 57 / 67 | 385.4 / 375.5 | 0.0 | 0.1 |
+| muse-glimmer-1.5-30b | low | 107 | 86.6 | 0.9 | 0.9 / 2.0 |
+| nanbeige4.3-3b | off | 41 / 39 | 247.2 / 243.0 | 0.1 | 0.6 |
+| mistral-5-nano-95b-a7b | low | 184 | 189.0 | 0.4 | 0.4 |
 
 ### Local quality
 
@@ -84,7 +84,7 @@ Percent correct, **off / low / high**. For Glimmer and Mistral Nano, only **low 
 - **Code 4K / 32K:** find three rules in a synthetic manual and implement the same one-line arithmetic function at both lengths. This tests retrieval, not understanding a large repository. [Scoring details](EVAL-GUIDE.md#agent-tests).
 
 | Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |
-|---|---:|---:|---:|---:|
+|---|---:|---:|---:|---:|---:|
 | qwen3.8-27b | Pass 3.5s | Pass 7.9s | Pass 8.2s | Pass 4.1s | Pass 14.7s |
 | ornith-1.5-35b-a3b | Pass 1.3s | Pass 3.8s | Pass 5.5s | Pass 1.8s | Pass 4.9s |
 | gemma-4-26b-a4b | Pass 2.1s | Pass 13.2s | Pass 6.2s | **Fail** 10.3s | **Fail** 14.3s |
@@ -109,7 +109,7 @@ Percent correct, **off / low / high**. For Glimmer and Mistral Nano, only **low 
 
 ## Method in brief
 
-- **Local evals:** 16K context, one model at a time; a thinking-off speed probe, short edit timings, six deterministic tasks, and three qwen3.8-judged rubric tasks. The `low` and `high` profiles apply to thinking-on runs.
+- **Local evals:** 16K context, one model at a time; a speed probe with thinking off (or `low` where unsupported), short edit timings, six deterministic tasks, and three qwen3.8-judged rubric tasks. The `low` and `high` profiles apply to thinking-on runs.
 - **External evals:** 20 samples each for IFEval, GSM8K, HumanEval, and MBPP in the latest Windows suite. Thinking-off scores are shared across profiles; thinking-on scores are separate. One sample is five points. HumanEval and MBPP run in Docker.
 - **Context grid:** Sweep configured maximum and synthetic occupied context independently from 16K to 256K. Measure next-turn latency and decode speed, **not** long-context answer quality. Caching, model loading, and prompt accounting differ across backends; the Windows and Linux runs also used different llama.cpp builds, so this is not an isolated OS comparison.
 

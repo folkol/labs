@@ -61,6 +61,17 @@ def pair(a, b):
     return show(a) if a == b else f'{show(a)} / {show(b)}'
 
 
+def comparison_turn(row, low):
+    speed = row['speed']
+    turn = speed['turn_no_thinking_low']
+    if turn is None and speed.get('decode_effort') == 'low':
+        other = low.get(row['name'], {})
+        candidate = other.get('speed', {})
+        if other.get('gguf') == row.get('gguf') and candidate.get('reasoning_effort') == 'low':
+            return candidate.get('turn_medium')
+    return turn
+
+
 def agent_table(rows):
     if not any(row.get('agents_low') for row in rows):
         return []
@@ -74,7 +85,7 @@ def agent_table(rows):
              '- **Code 4K / 32K:** find three rules in a synthetic manual and implement the same one-line arithmetic '
              'function at both lengths. This tests retrieval, not understanding a large repository. '
              '[Scoring details](EVAL-GUIDE.md#agent-tests).', '',
-             '| Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |', '|---|---:|---:|---:|---:|']
+             '| Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |', '|---|' + '---:|' * 5]
     for row in rows:
         cells = []
         for key in ('tools', 'repository', 'recovery', 'code_4k', 'code_32k'):
@@ -96,16 +107,18 @@ def update_readme(path, low, high):
     lines = ['', '## Windows results', '',
              'Pairs are **low / high**; equal values appear once. Qwen3.8 uses `xhigh` for high. '
              'A dash means no measurement, not zero.', '', '### Speed', '',
-             'Time to first token (TTFT) and 512-token decode use thinking off in both profiles. '
-             'Glimmer and Mistral Nano support only the thinking-on edit here. Lower times are better.', '',
-             '| Model | TTFT (ms) | Decode (tok/s) | Edit off (s) | Edit on (s) |', '|---|---:|---:|---:|---:|']
+             'Mode applies to TTFT, decode (512-token cap) and the comparison edit. '
+             'Glimmer and Mistral Nano cannot disable thinking, so both profiles use `low` for comparison. '
+             'TTFT includes reasoning tokens. Edit on shows the requested profile.', '',
+             '| Model | Mode | TTFT (ms) | Decode (tok/s) | Comparison edit (s) | Edit on (s) |', '|---|---|---:|---:|---:|---:|']
     pairs = [(low[r['name']], r) for r in high]
     for a, b in pairs:
         speeds = [a['speed'], b['speed']]
         cells = [pair(*(s[k] for s in speeds)) for k in ('ttft_ms_mean', 'tok_per_s_mean')]
-        cells += [pair(*((s[k] or {}).get('seconds_mean') for s in speeds))
-                  for k in ('turn_no_thinking_low', 'turn_medium')]
-        lines.append('| ' + ' | '.join([a['name'], *cells]) + ' |')
+        cells.append(pair(*((comparison_turn(r, low) or {}).get('seconds_mean') for r in (a, b))))
+        cells.append(pair(*((s['turn_medium'] or {}).get('seconds_mean') for s in speeds)))
+        mode = pair(*('low' if s.get('decode_effort') == 'low' else 'off' for s in speeds))
+        lines.append('| ' + ' | '.join([a['name'], mode, *cells]) + ' |')
     tasks = ['json_extract', 'constraints', 'math_word', 'coding', 'reasoning', 'fix_it', 'summarize', 'rewrite_tone', 'triage']
     lines += ['', '### Local quality', '', 'Best of three, 0–100. The last three tasks use an LLM judge.', '',
               '| Model | JSON | Constraints | Math | Coding | Reasoning | Fix | Summary | Tone | Triage |',

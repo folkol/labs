@@ -1,26 +1,26 @@
 # Local model eval — candidates vs qwen3.8-27b baseline
 
-*2026-12-24 — Windows run, low profile; judge: qwen3.8; agent tests added 2026-12-25*
+*2026-12-24 — Windows run, low profile; judge: qwen3.8; agent tests added 2026-12-25; low-effort speed probes added 2026-12-26*
 
 [Latest comparisons](README.md#windows-results) · [Hardware, scoring, and tasks](EVAL-GUIDE.md)
 
 ## Speed
 
-tok/s is the decode rate with thinking off, over a fixed 512-token generation. Turn time is seconds until the model finishes a short edit, from send until it stops. A star means at least one run hit the token cap and was left out of the mean. A dash means no result (including unsupported thinking-off runs).
+Mode applies to TTFT, decode (512-token cap) and the comparison edit. Where thinking off is unsupported, `low` marks a low-effort measurement, including reasoning. Turn time is seconds until the model finishes a short edit, from send until it stops. A star means at least one run hit the token cap and was left out of the mean. A dash means no result (including unsupported thinking-off runs).
 
-| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn think (s) | vs baseline | effort |
-|---|---|---|---|---|---|---|---|---|
-| qwen3.8-27b | 162 | 83.7 | 1.00× (baseline) | 0.3 | 1.00× (baseline) | 0.7 | 1.00× (baseline) | low |
-| ornith-1.5-35b-a3b | 85 | 325.5 | 3.89× faster | 0.1 | 3.00× faster | 0.2 | 3.50× faster | low |
-| gemma-4-26b-a4b | 113 | 227.8 | 2.72× faster | 0.1 | 3.00× faster | 0.7 | 1.00× faster | low |
-| tiel-coder-35b-a3b | 82 | 284.9 | 3.40× faster | 0.1 | 3.00× faster | 0.2 | 3.50× faster | low |
-| inkling-2-mini | 160 | 177.0 | 2.11× faster | 0.4 | 1.33× slower | 0.4 | 1.75× faster | low |
-| qwen4-35b-a3b | 147 | 197.1 | 2.35× faster | 0.2 | 1.50× faster | 0.2 | 3.50× faster | low |
-| nemotron-labs-cascade-3-30b-a3b | 155 | 335.4 | 4.01× faster | 0.1 | 3.00× faster | 1.5 | 2.14× slower | low |
-| minicpm5-15b-a2.5b | 57 | 385.4 | 4.60× faster | 0.0 | — | 0.1 | 7.00× faster | low |
-| muse-glimmer-1.5-30b | — | — | — | — | — | 0.9 | 1.29× slower | low |
-| nanbeige4.3-3b | 41 | 247.2 | 2.95× faster | 0.1 | 3.00× faster | 0.6 | 1.17× faster | low |
-| mistral-5-nano-95b-a7b | — | — | — | — | — | 0.4 | 1.75× faster | low |
+| model | mode | TTFT (ms) | tok/s | vs baseline | comparison edit (s) | vs baseline | turn think (s) | vs baseline | effort |
+|---|---|---|---|---|---|---|---|---|---|
+| qwen3.8-27b | off | 162 | 83.7 | 1.00× (baseline) | 0.3 | 1.00× (baseline) | 0.7 | 1.00× (baseline) | low |
+| ornith-1.5-35b-a3b | off | 85 | 325.5 | 3.89× faster | 0.1 | 3.00× faster | 0.2 | 3.50× faster | low |
+| gemma-4-26b-a4b | off | 113 | 227.8 | 2.72× faster | 0.1 | 3.00× faster | 0.7 | 1.00× faster | low |
+| tiel-coder-35b-a3b | off | 82 | 284.9 | 3.40× faster | 0.1 | 3.00× faster | 0.2 | 3.50× faster | low |
+| inkling-2-mini | off | 160 | 177.0 | 2.11× faster | 0.4 | 1.33× slower | 0.4 | 1.75× faster | low |
+| qwen4-35b-a3b | off | 147 | 197.1 | 2.35× faster | 0.2 | 1.50× faster | 0.2 | 3.50× faster | low |
+| nemotron-labs-cascade-3-30b-a3b | off | 155 | 335.4 | 4.01× faster | 0.1 | 3.00× faster | 1.5 | 2.14× slower | low |
+| minicpm5-15b-a2.5b | off | 57 | 385.4 | 4.60× faster | 0.0 | — | 0.1 | 7.00× faster | low |
+| muse-glimmer-1.5-30b | low | 107 | 86.6 | 1.03× faster | 0.9 | 3.00× slower | 0.9 | 1.29× slower | low |
+| nanbeige4.3-3b | off | 41 | 247.2 | 2.95× faster | 0.1 | 3.00× faster | 0.6 | 1.17× faster | low |
+| mistral-5-nano-95b-a7b | low | 184 | 189.0 | 2.26× faster | 0.4 | 1.33× slower | 0.4 | 1.75× faster | low |
 
 ## Quality (0–100, judged = LLM rubric)
 
@@ -72,7 +72,7 @@ Percent correct on 20 samples per benchmark at this profile’s requested effort
 - **Code 4K / 32K:** find three rules in a synthetic manual and implement the same one-line arithmetic function at both lengths. This tests retrieval, not understanding a large repository. [Scoring details](EVAL-GUIDE.md#agent-tests).
 
 | Model | Tool chain | Repository | Recovery | Code 4K | Code 32K |
-|---|---:|---:|---:|---:|
+|---|---:|---:|---:|---:|---:|
 | qwen3.8-27b | Pass 3.5s | Pass 7.9s | Pass 8.2s | Pass 4.1s | Pass 14.7s |
 | ornith-1.5-35b-a3b | Pass 1.3s | Pass 3.8s | Pass 5.5s | Pass 1.8s | Pass 4.9s |
 | gemma-4-26b-a4b | Pass 2.1s | Pass 13.2s | Pass 6.2s | **Fail** 10.3s | **Fail** 14.3s |

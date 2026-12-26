@@ -2964,8 +2964,9 @@
       }
     },
     "speed": {
-      "ttft_ms_mean": null,
-      "tok_per_s_mean": null,
+      "decode_effort": "low",
+      "ttft_ms_mean": 107,
+      "tok_per_s_mean": 86.6,
       "turn_no_thinking_low": null,
       "reasoning_effort": "low",
       "turn_medium": {
@@ -3632,8 +3633,9 @@
       }
     },
     "speed": {
-      "ttft_ms_mean": null,
-      "tok_per_s_mean": null,
+      "decode_effort": "low",
+      "ttft_ms_mean": 184,
+      "tok_per_s_mean": 189.0,
       "turn_no_thinking_low": null,
       "reasoning_effort": "low",
       "turn_medium": {

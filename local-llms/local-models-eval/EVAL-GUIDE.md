@@ -14,13 +14,15 @@ The baseline uses the Qwen3.8 GGUF blob in Ollama's store. Inkling 2 Mini uses g
 
 | Measure or mark | Meaning |
 |---|---|
-| TTFT | Time to first token, in milliseconds, with thinking off. |
-| Decode speed | Tokens per second on a fixed 512-token generation, with thinking off. “vs baseline” uses Qwen3.8-27B. |
+| TTFT | Milliseconds to the first nonempty streamed delta, including reasoning. Thinking is off unless marked `low`. |
+| Decode speed | Estimated tokens/s from nonempty streamed deltas (including reasoning) with a 512-token cap, using the same mode as TTFT. “vs baseline” uses Qwen3.8-27B. |
 | Edit turn | Time from request to completion of a short edit. A `*` means at least one of the three runs hit the 8,192-token limit and was omitted from the mean. `0.0` is rounded. |
 | Local score | Best of three thinking-on attempts at the profile's effort. Six tasks use deterministic checks; three use a qwen3.8 rubric (0/1/2 scaled to 0–100). The judge also scores the baseline's answers. A quality `*` marks a judged score. |
 | `†` / `‡` | External scores: `†` is thinking off; `‡ (low)` uses measured low effort where off is unsupported. Both Windows comparison matrices use this fallback. The profile-specific table shows the actual requested effort. Each benchmark uses 20 samples; IFEval uses strict prompt-level accuracy. |
 | `!` | The GPU monitor flagged possible paging: after the first three seconds, most busy samples had under 40% GPU utilization and over 4 GB/s on the bus. Short trials may be inconclusive. The context grid has separate memory measurements. |
 | `—` | No score or timing: not run, unsupported mode, or no completion within the cap. A skipped grid cell is blank, not a measured failure. |
+
+On December 26, 2026, the two missing Windows speed probes were run with `low` (three trials per model after warmup, 16K context). Both profiles show the same means. The edit comparison reuses each model’s original low-effort edit; these are not thinking-off measurements. TTFT is not necessarily time to the first visible answer word.
 
 Qwen3.8 maps the `high` profile to `xhigh`. The configured Ornith and Gemma templates expose thinking on/off but don't necessarily distinguish graded efforts. Glimmer and Mistral Nano have no native thinking-off mode in these configurations; they still get local and external thinking-on results. External requests have a 2,048-token output budget, so a thinking trace can crowd out a scored answer. The current Windows reports include all four external benchmarks; the historical Linux reports only contain the earlier thinking-off IFEval, GSM8K, and HumanEval pass.
 

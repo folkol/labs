@@ -134,7 +134,7 @@ def chat_stream(url, model, prompt, max_tokens, keep_alive=None,
     """Returns (text, ttft_s, tokens_per_s, n_tokens, truncated, total_s).
 
     Quality tasks and thinking-on turns use the configured model effort.
-    The decode probe turns thinking off. Turn-time probes use total_s,
+    The decode probe uses off where supported, otherwise low. Turn-time probes use total_s,
     the wall clock from send until the model stops.
     """
     t0 = time.perf_counter()
@@ -308,17 +308,17 @@ def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
                         thinking=not thinking_off, reasoning_effort=effort,
                         num_ctx=ctx, vendor=vendor)
 
-            # Never report a reasoning-on generation as thinking-off decode.
+            # Keep the comparison probe independent of the quality/turn profile.
+            decode_effort = "none" if thinking_off else "low"
             ttps, tss = [], []
-            if thinking_off:
-                for _ in range(runs):
-                    with gpu.span("tok/s"):
-                        _, ttft, tps, *_ = chat_stream(
-                            url, name, SPEED_PROMPT, cfg["speed_max_tokens"],
-                            keep_alive=hold, thinking=False, reasoning_effort="low",
-                            num_ctx=ctx, vendor=vendor)
-                    ttps.append(ttft)
-                    tss.append(tps)
+            for _ in range(runs):
+                with gpu.span("tok/s"):
+                    _, ttft, tps, *_ = chat_stream(
+                        url, name, SPEED_PROMPT, cfg["speed_max_tokens"],
+                        keep_alive=hold, thinking=not thinking_off, reasoning_effort=decode_effort,
+                        num_ctx=ctx, vendor=vendor)
+                ttps.append(ttft)
+                tss.append(tps)
 
             def measure_turn(thinking, effort, label):
                 elapsed, tokens = [], []
@@ -345,15 +345,15 @@ def eval_model(m, cfg, llama, no_judge, *, effort_profile=None):
             turn_off = measure_turn(False, "low", "turn no-think") if thinking_off else None
             turn_think = measure_turn(True, effort, "turn think")
             out["speed"] = {
+                "decode_effort": decode_effort,
                 "ttft_ms_mean": round(statistics.mean(ttps) * 1000) if ttps else None,
                 "tok_per_s_mean": round(statistics.mean(tss), 1) if tss else None,
                 "turn_no_thinking_low": turn_off,
                 "reasoning_effort": effort,
                 "turn_medium": turn_think,  # Keep the existing results key for compatibility.
             }
-            if thinking_off:
-                print(f"  tok/s (thinking off): ttft={out['speed']['ttft_ms_mean']}ms  "
-                      f"{out['speed']['tok_per_s_mean']} tok/s")
+            print(f"  decode ({decode_effort}): ttft={out['speed']['ttft_ms_mean']}ms  "
+                  f"{out['speed']['tok_per_s_mean']} tok/s")
 
             def fmt_turn(block):
                 if block["seconds_mean"] is None:
@@ -474,7 +474,7 @@ def print_report(results, out=None):
     dual = "no_thinking_low" in sp0
     print("\n" + "=" * 78)
     if turns:
-        print("tok/s: decode rate, thinking off. off/on: seconds until a short edit finishes")
+        print("tok/s: thinking off unless marked low. off/on: seconds until a short edit finishes")
         head = f"{'model':<20}{'tok/s':>8}{'off s':>8}{'on s':>8}{'effort':>8}"
     elif dual:
         print("speed: off = no thinking, low effort; med = thinking, medium effort")
@@ -491,6 +491,8 @@ def print_report(results, out=None):
         sp = r["speed"]
         if turns:
             rate = sp["tok_per_s_mean"] if sp["tok_per_s_mean"] is not None else "—"
+            if sp.get('decode_effort') == 'low':
+                rate = f'{rate} low'
             nums = (f"{rate:>8}"
                     f"{_turn_cell(sp['turn_no_thinking_low'])}"
                     f"{_turn_cell(sp['turn_medium'])}{sp.get('reasoning_effort', 'medium'):>8}")

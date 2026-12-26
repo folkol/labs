@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from report_tables import comparison, low_profiles, memory_notes, update_readme
+from report_tables import agent_table, comparison, comparison_turn, low_profiles, memory_notes, update_readme
 
 
 class ReportTests(unittest.TestCase):
@@ -39,6 +39,21 @@ class ReportTests(unittest.TestCase):
         self.assertIn('1 of 2', notes)
         self.assertIn('ifeval (thinking on)', notes)
         self.assertIn('does not cover the context grid', notes)
+
+    def test_agent_header_and_separator_have_same_width(self):
+        rows = [line for line in agent_table([{'name': 'mock', 'agents_low': {'tools': None}}])
+                if line.startswith('|')]
+        self.assertEqual([7, 7, 7], [line.count('|') for line in rows])
+
+    def test_comparison_turn_requires_matching_low_measurement(self):
+        row = dict(self.row, speed={'decode_effort': 'low', 'turn_no_thinking_low': None})
+        turn = {'seconds_mean': 0.9}
+        other = dict(row, speed={'reasoning_effort': 'low', 'turn_medium': turn})
+        low = {row['name']: other}
+        self.assertIs(comparison_turn(row, low), turn)
+        other['gguf'] = 'different.gguf'
+        self.assertIsNone(comparison_turn(row, low))
+        self.assertIsNone(row['speed']['turn_no_thinking_low'])
 
     def test_readme_tables_match_published_profiles(self):
         root = Path(__file__).parent

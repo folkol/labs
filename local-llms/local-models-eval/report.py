@@ -8,7 +8,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from report_tables import EXTERNAL, agent_table, comparison, low_profiles, memory_notes, unsupported, update_readme
+from report_tables import EXTERNAL, agent_table, comparison, comparison_turn, low_profiles, memory_notes, unsupported, update_readme
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results.json"
@@ -56,8 +56,8 @@ def main():
         ratio = a / b
         return f"{ratio:.2f}× faster" if ratio >= 1 else f"{1/ratio:.2f}× slower"
 
-    def vs_turn(sp, key):
-        a = (sp[key] or {}).get("seconds_mean")
+    def vs_turn(sp, key, block):
+        a = (block or {}).get("seconds_mean")
         b = (baseline["speed"][key] or {}).get("seconds_mean")
         if a is None or b is None or a == 0:
             return "—"
@@ -80,22 +80,25 @@ def main():
 
     if turns:
         lines += [
-            "tok/s is the decode rate with thinking off, over a fixed 512-token generation. "
+            "Mode applies to TTFT, decode (512-token cap) and the comparison edit. "
+            "Where thinking off is unsupported, `low` marks a low-effort measurement, including reasoning. "
             "Turn time is seconds until the model finishes a short edit, from send until it stops. "
             "A star means at least one run hit the token cap and was left out of the mean. "
             "A dash means no result (including unsupported thinking-off runs).",
             "",
-            "| model | TTFT (ms) | tok/s | vs baseline | turn no-think (s) | vs baseline | turn think (s) | vs baseline | effort |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| model | mode | TTFT (ms) | tok/s | vs baseline | comparison edit (s) | vs baseline | turn think (s) | vs baseline | effort |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for r in [baseline] + rows:
             sp = r["speed"]
             ttft = sp["ttft_ms_mean"] if sp["ttft_ms_mean"] is not None else "—"
             rate = sp["tok_per_s_mean"] if sp["tok_per_s_mean"] is not None else "—"
+            mode = 'low' if sp.get('decode_effort') == 'low' else 'off'
+            turn = comparison_turn(r, low)
             lines.append(
-                f"| {r['name']} | {ttft} | {rate} | {vs_rate(sp)} "
-                f"| {turn_cell(sp['turn_no_thinking_low'])} | {vs_turn(sp, 'turn_no_thinking_low')} "
-                f"| {turn_cell(sp['turn_medium'])} | {vs_turn(sp, 'turn_medium')} "
+                f"| {r['name']} | {mode} | {ttft} | {rate} | {vs_rate(sp)} "
+                f"| {turn_cell(turn)} | {vs_turn(sp, 'turn_no_thinking_low', turn)} "
+                f"| {turn_cell(sp['turn_medium'])} | {vs_turn(sp, 'turn_medium', sp['turn_medium'])} "
                 f"| {sp.get('reasoning_effort', 'medium')} |"
             )
     elif dual:

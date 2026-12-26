@@ -58,9 +58,11 @@ class ModelCandidateTest(unittest.TestCase):
             gpu.span.side_effect = lambda _: nullcontext()
             gpu.spilled.return_value = None
             result = run_eval.eval_model(model, cfg, "llama-server", no_judge=True, effort_profile="high")
-        self.assertEqual(["Say OK.", run_eval.TURN_PROMPT], [call.args[2] for call in chat.call_args_list])
+        self.assertEqual(["Say OK.", run_eval.SPEED_PROMPT, run_eval.TURN_PROMPT],
+                         [call.args[2] for call in chat.call_args_list])
+        self.assertEqual(['high', 'low', 'high'], [c.kwargs['reasoning_effort'] for c in chat.call_args_list])
         self.assertTrue(all(call.kwargs["thinking"] for call in chat.call_args_list))
-        self.assertIsNone(result["speed"]["tok_per_s_mean"])
+        self.assertEqual(100, result["speed"]["tok_per_s_mean"])
         self.assertIsNone(result["speed"]["turn_no_thinking_low"])
         self.assertEqual(0.2, result["speed"]["turn_medium"]["seconds_mean"])
 

@@ -15,6 +15,7 @@ class ReasoningEffortTest(unittest.TestCase):
         task = {"id": "quality", "prompt": "Quality prompt"}
         cases = (
             ({}, {}, None, "medium"),
+            ({}, {"thinking_off": False}, "high", "high"),
             ({"reasoning_effort": "low"}, {}, None, "low"),
             ({"reasoning_effort": "low"}, {"reasoning_effort": "high"}, None, "high"),
             ({"reasoning_effort": "low"}, {"reasoning_effort": "medium",
@@ -38,7 +39,16 @@ class ReasoningEffortTest(unittest.TestCase):
                 result = run_eval.eval_model(model, {**cfg, **suite_config}, "llama-server",
                                              no_judge=True, effort_profile=profile)
                 self.assertEqual(expected, server.call_args.kwargs["reasoning_effort"])
-                thinking_calls = [call for call in chat.call_args_list if call.kwargs.get("thinking", True)]
+                fallback = not model.get('thinking_off', True)
+                probes = [call for call in chat.call_args_list if call.args[2] == run_eval.SPEED_PROMPT]
+                self.assertEqual(len(probes), 1)
+                self.assertEqual(probes[0].kwargs['thinking'], fallback)
+                self.assertEqual(probes[0].kwargs['reasoning_effort'], 'low' if fallback else 'none')
+                self.assertEqual(result['speed']['decode_effort'], probes[0].kwargs['reasoning_effort'])
+                self.assertEqual(result['speed']['ttft_ms_mean'], 100)
+                self.assertEqual(result['speed']['turn_no_thinking_low'] is None, fallback)
+                thinking_calls = [call for call in chat.call_args_list if call.kwargs.get('thinking', True)
+                                  and call.args[2] in (run_eval.TURN_PROMPT, task['prompt'])]
                 self.assertEqual([run_eval.TURN_PROMPT, task["prompt"]], [call.args[2] for call in thinking_calls])
                 self.assertEqual([expected, expected], [call.kwargs["reasoning_effort"] for call in thinking_calls])
                 self.assertEqual(expected, result["speed"]["reasoning_effort"])
