@@ -2,6 +2,36 @@
 
 Speed, quality, and context limits for 11 local models against a Qwen3.8-27B baseline on an RTX 5090 (32 GB). Latest runs: **Windows, Dec 23–25, 2026** · **Linux, Dec 23, 2026**.
 
+## Local setup
+
+### Run Pi with Glimmer on Windows
+
+Install [Pi](https://pi.dev/) and a CUDA build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) with router support (`b13638` tested). Put `llama-server.exe` on `PATH` or use the benchmark copy in `.bin/b13638/`. The [Glimmer preset](glimmer.ini) runs offline, so if the weights aren’t already in your Hugging Face cache, download them once with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx hf download meta-models/Muse-Glimmer-1.5-30B-GGUF Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+```
+
+Double-click [`serve-glimmer.bat`](serve-glimmer.bat) and leave it running. It loads Glimmer locally with a **256K** context window on the tested 32 GB GPU. For a smaller window, run `set CTX=65536` in Command Prompt before launching the batch file, or use `make serve-glimmer` (64K by default). In another terminal, run `pi` in the project you want to work on. Use `/login llama.cpp` once, accept `http://127.0.0.1:9931` and leave the API key blank. Then select `glimmer` with `/model` and set thinking to `low`. Pi runs the tools; llama-server runs inference. Neither Docker nor Ollama is needed for this setup.
+
+### Run the test suites
+
+**Model benchmarks:** Stop the Pi server first to free GPU memory. Install `uv` and start Docker with Linux containers and Compose. On Windows, use native Python (Git Bash is fine), start Ollama and make sure the judge is available with `ollama pull qwen3.8`. From this directory, run the command for your OS:
+
+```bash
+uv run e2e.py        # Windows
+uv run e2e-linux.py  # Linux
+```
+
+The [full suite](EVAL-GUIDE.md#run-the-full-suite) resolves model weights, runs speed, quality, coding, agent and context tests, then regenerates reports and plots. Rerun to reuse unchanged results, or append `--force` to remeasure. The separate [Assisted Coding Eval](ASSISTED-EVAL.md) requires the private task pack; with it, run `uv run assisted_eval.py calibrate`, then `uv run assisted_eval.py run` and `uv run assisted_eval.py report`.
+
+**Harness checks:** To test the evaluation code without loading any models, run both commands:
+
+```bash
+uv run --with requests --with pyyaml python -m unittest test_agent_eval test_assisted_eval test_context_grid test_e2e test_e2e_linux test_model_candidates test_report test_run_eval
+uv run --with requests --with pyyaml python test_tasks.py
+```
+
 ## Executive summary
 
 - **For repository coding, start with Glimmer or Mistral Nano.** Both finished **20/20** tasks with at most two simulated user corrections. Glimmer solved 16 independently, Nano 14. Inkling finished 19/20. [Assisted coding results](REPORT-assisted.md) use a shell/edit agent, not Pi itself.
