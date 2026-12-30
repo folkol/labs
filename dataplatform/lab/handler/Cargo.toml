@@ -9,6 +9,9 @@ path = "src/main.rs"
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["std"] }
-lambda_http = "0.17"
+form_urlencoded = "1"
+lambda_http = { version = "0.17", default-features = false, features = ["apigw_http"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt"] }
+zip = { version = "2.4", default-features = false }

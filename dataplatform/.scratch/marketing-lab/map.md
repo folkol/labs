@@ -40,10 +40,21 @@ Deliver working Google Ads, Meta Ads, Microsoft Advertising and GA4 emulations t
 
 - [Can the lab serve its first native report from virtual activity?](issues/16-first-provider-slice.md) — Verified local Google Ads account discovery and a deterministic, paged campaign report from the deployable Rust/CDK slice.
 
+- [How should the full lab be structured and verified?](issues/17-full-lab-design.md) — Each provider owns its native protocol over shared generated activity. One command starts all mocks and one tears them down; topology and build order are flexible.
+
+- [What makes generated activity realistic enough?](issues/18-simulation-realism.md) — Aim for reports an experienced marketer would find plausible. Model promotions, seasonality and economic conditions simply; test representative behaviors, not exact totals.
+
+- [Can representative reports serve the enterprise preset locally?](issues/19-enterprise-report-benchmark.md) — Measured representative warm HTTP reports at the 1,200-account preset. Concurrency and all-account exports were not measured.
+- [Complete the Google Ads mock](issues/20-google-ads-mock.md) — Verified manager discovery and metadata and paged daily reports at native grains.
+- [Add the Meta Marketing API mock](issues/21-meta-mock.md) — Verified cursor-paged discovery and synchronous Insights.
+- [Add the Microsoft Advertising mock](issues/22-microsoft-mock.md) — Verified native discovery and submit, poll and ZIP/CSV download.
+- [Add the Google Analytics 4 mock](issues/23-ga4-mock.md) — Verified Admin discovery and offset-paged Core acquisition, attribution and ecommerce reports.
+- [Verify all provider mocks in one local deployment](issues/24-full-lab-acceptance.md) — Passed clean deploy, four-provider HTTP smoke test and complete local teardown.
+- [Generate seasonal and economic activity across provider mocks](issues/25-generate-shared-activity.md) — The stateless generator supplies shared, configurable activity with seasonal, economic, and provider-specific effects.
+
 ## Not yet specified
 
-- How the simulation turns daily journey volume into realistic seasonal patterns and cross-channel activity.
-- Concrete Rust service boundaries, CDK resources, implementation sequence and acceptance checks once the contracts and runtime are understood.
+- Nothing blocks the stated local release. The native subsets, known limits, and optional follow-up measurements are documented in the [lab README](../../lab/README.md) and [benchmark](../../lab/BENCHMARK.md).
 
 ## Out of scope
 

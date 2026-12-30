@@ -1,0 +1,5 @@
+[
+  {"id":0,"name":"Corner shop","journeys":100,"accounts":1,"sensitivity":40,"markets":["US"],"currencies":["USD"],"ga4":true},
+  {"id":1,"name":"Regional retailer","journeys":10000,"accounts":3,"sensitivity":30,"markets":["US","CA"],"currencies":["USD","CAD"],"ga4":true},
+  {"id":2,"name":"Global enterprise","journeys":1000000,"accounts":1200,"sensitivity":16,"markets":["US","GB","DE","KR","JP"],"currencies":["USD","EUR","GBP","CAD","AUD"],"ga4":true}
+]
