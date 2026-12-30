@@ -8,13 +8,20 @@ Deliver a working lab that one CDK app can deploy and destroy locally. An analys
 
 ## Notes
 
-- Execution is explicitly in scope. Work one decision per session, then chart implementation and acceptance tasks as their prerequisites settle. Consult [the glossary](../../CONTEXT.md), `/grilling` and `/domain-modeling` for decisions, `/research` for external facts.
+- Execution is explicitly in scope. Work one decision per session, then chart implementation and acceptance tasks as their prerequisites settle. Consult [the glossary](../../GLOSSARY.md), `/grilling` and `/domain-modeling` for decisions, `/research` for external facts.
 - TypeScript for CDK; Rust for everything else. Design for AWS. Start with free local emulation; if infeasible, discuss real AWS rather than paying for an emulator. Never incur AWS costs without approval.
 - Seed several different advertisers. Make adding businesses via CDK easy, from small shops to global enterprises. Run in real time with history available immediately. Repeatability is desirable, not required.
 - Shared customer journeys drive cross-platform campaigns, attribution and store transactions. Model realistic operational problems as well as differences in measured performance.
 - Aim for consumers to switch endpoints and credentials without rewriting integrations. Follow primary docs for one active version per provider, best effort. Limit coverage to analytical reads: discovery, metadata down to ads, performance and necessary reporting operations.
 
 ## Decisions so far
+
+- [Which AWS emulation options are actually free?](issues/02-local-aws.md) — Try MIT-licensed, accountless Floci first; verify CDK deploy/destroy, Rust HTTP ingress and persistence across restart. LocalStack Hobby gates CDK assets, HTTP API v2 and persistence behind paid plans.
+- [How does Google Ads expose analytical data?](issues/03-google-ads.md) — Pin REST `v26`: discover accounts and use paged GAQL `Search` for account-to-ad metadata and sparse daily advertiser metrics, without polling. Live serving data requires OAuth, production project access and the right account permissions.
+- [How does Meta Marketing API expose analytical data?](issues/04-meta-ads.md) — Pin `v27.0`; mirror account-to-ad discovery and daily Insights with typed purchase counts and values, cursor paging, and async polling. Production requires real account access and attribution-aware reporting.
+- [How does Microsoft Advertising expose analytical data?](issues/05-microsoft-ads.md) — Pin REST v13 for paged account discovery, campaign-to-ad reads, and daily submit/poll ZIP/CSV reports. Live access requires delegated OAuth, a production developer token, and rediscovered manager/account IDs.
+
+- [How does Google Analytics 4 Data API expose analytical data?](issues/06-ga4.md) — Pin `v1beta` REST/JSON for synchronous, offset-paged Core reports with property metadata and compatibility checks. Keep session, key-event, and ecommerce grains distinct; property discovery uses the separate Admin API.
 
 ## Not yet specified
 
