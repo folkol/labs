@@ -8,7 +8,10 @@ The lab compares how data platforms collect, transform and analyse marketing dat
 A business promoting its products through one or more ad accounts. Advertisers range from small businesses to global corporations.
 
 **Ad account**:
-A provider-specific account under which an advertiser runs campaigns.
+A provider-specific account under which an **Advertiser** runs campaigns.
+
+**Market**:
+A geographic area where an **Advertiser** sells. An **Ad account** can serve multiple markets, and a market can be served by multiple ad accounts.
 
 **Cross-platform campaign**:
 A single marketing effort that runs across multiple advertising providers.

@@ -2,9 +2,18 @@
 
 Type: grilling
 Label: wayfinder:grilling
-Status: open
+Status: resolved
 Blocked by: 01, 03, 04, 05, 06
 
 ## Question
 
-Map each agreed analysis to the minimum documented requests, responses, auth behaviour and reporting workflows. Where is endpoint and credential substitution feasible, and what exceptions must be explicit?
+Map the [agreed native reads](01-analysis.md) to the minimum documented requests, responses, auth behaviour and reporting workflows. Where is endpoint and credential substitution feasible, and what exceptions must be explicit? Cross-provider joins, normalization and totals are not part of the API contracts.
+
+## Answer
+
+- **Google Ads REST v26:** Use `ListAccessibleCustomers` for directly accessible accounts and paged GAQL `Search` on `customer_client` for manager traversal. Use `Search` for account-to-ad metadata and daily reports at the native customer, campaign, ad group and ad (`ad_group_ad`) grains for supported campaign types. Query serving customers for metrics, not manager accounts. Preserve micros for `cost_micros` and fractional conversion credit/value. No `SearchStream` or report jobs in the first release.
+- **Meta Marketing API v27.0:** Discover accessible ad accounts with `/me/adaccounts` and read campaigns, ad sets and ads from the account edges. Use synchronous account Insights with cursor paging and daily rows at `account`, `campaign`, `adset` and `ad` levels. Preserve the native `actions` and `action_values` shapes and pair count and value for one named web-purchase action type (`offsite_conversion.fb_pixel_purchase`). Defer async Insights and business-portfolio discovery.
+- **Microsoft Advertising REST v13:** Support `GetUser` and numbered `SearchAccounts`, then the native campaign, ad group and ad reads. Use the native daily Account, Campaign, Ad Group and Ad Performance report requests. Submit, poll and fetch the ZIP/CSV URL; use `ConversionsQualified` and `Revenue`. Preserve the authorized manager/account context and treat download URLs as opaque, without forwarding API credentials to the download origin.
+- **GA4 REST v1beta:** Support paged Admin API `accountSummaries` on a separately configurable base. Support Data API `runReport` with offset paging, plus `getMetadata` and `checkCompatibility`. Cover daily session acquisition (`sessions` by session source/medium and campaign); key-event attribution (`keyEvents` and `purchaseRevenue` by event-scoped source/medium and campaign where compatible); daily ecommerce totals (`ecommercePurchases`, `grossPurchaseRevenue`, `purchaseRevenue`, `refundAmount`); and item performance (`itemsPurchased`, `itemRevenue` by `itemId` or `itemName`). Use documented compatible field combinations, not special report endpoints. Defer transaction-level reports, realtime, pivots and audience exports.
+- **Report semantics:** Accept bounded reporting windows. Preserve native IDs, report time zones, currencies, numeric encodings, empty results and paging shapes. Use only native grains and fields for the supported workloads; don’t present a sum over a subset of ads as a provider’s higher-level total. Reject unsupported queries with provider-shaped errors. Include a small discovery fixture that forces multiple pages where the native endpoint supports paging.
+- **Portability and access:** Keep base URLs, credentials and provider-specific IDs configurable so the same connector code can run locally or against the supported live REST API. Validate local test credentials in the expected headers and enforce resource access; do not emulate token issuance, OAuth onboarding or production approvals. Respect provider-specific headers and manager context (including Microsoft's developer token, not a required Google Ads v26 developer token). Document live credential setup, permissions and ID rediscovery, and that SDKs without endpoint/transport overrides are not necessarily compatible. The [operational failures decision](12-failures.md) will specify fault triggers and delays.

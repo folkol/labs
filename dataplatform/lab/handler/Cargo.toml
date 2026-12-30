@@ -1,0 +1,14 @@
+[package]
+name = "marketing-lab"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "bootstrap"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+lambda_http = "0.17"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
